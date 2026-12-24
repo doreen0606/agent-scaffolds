@@ -30,7 +30,7 @@ jobs:
         run: |
           shopt -s nullglob
           for plugin in plugins/*/; do
-            [ -d "$plugin/tests" ] && python3 -m unittest discover -s "$plugin/tests" -v
+            if [ -d "$plugin/tests" ]; then python3 -m unittest discover -s "$plugin/tests" -v; fi
           done
       - name: Template tests
         run: |
