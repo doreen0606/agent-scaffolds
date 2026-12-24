@@ -1,0 +1,23 @@
+{
+  "name": "ai-code-review",
+  "ports": {
+    "model": "which AI runtime runs the review skill",
+    "platform": "where the review runs and where findings are published"
+  },
+  "defaults": {
+    "model": "claude",
+    "platform": "github-actions"
+  },
+  "core": {
+    "files": {
+      "skills/reviewing-pull-requests": ".agents/skills/reviewing-pull-requests",
+      "core/prompt.md": ".agents/ai-review/prompt.md"
+    }
+  },
+  "vars": {
+    "language": {
+      "description": "language of the problem and fix text, e.g. en or zh-TW",
+      "default": "en"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "status": "verified",
+  "summary": "Claude Code reads the review skill through a .claude/skills link; on GitHub, claude-code-action runs it with a subscription token",
+  "choose_when": "the team uses Claude Code, with a Claude Pro or Max subscription or an Anthropic API key",
+  "markers": [
+    "claude-code-action",
+    "CLAUDE_CODE_OAUTH_TOKEN",
+    ".claude/skills"
+  ],
+  "links": {
+    ".claude/skills/reviewing-pull-requests": ".agents/skills/reviewing-pull-requests"
+  },
+  "vars": {
+    "default_model": {
+      "description": "model used while AI_REVIEW_MODEL is unset",
+      "default": "claude"
+    }
+  },
+  "when": {
+    "platform=github-actions": {
+      "files": {
+        "github/ai-review-claude.yml": ".github/workflows/ai-review-claude.yml"
+      },
+      "requires": {
+        "secrets": [
+          "CLAUDE_CODE_OAUTH_TOKEN (run `claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN`)"
+        ]
+      }
+    }
+  }
+}

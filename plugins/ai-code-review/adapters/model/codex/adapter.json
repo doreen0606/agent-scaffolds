@@ -1,0 +1,13 @@
+{
+  "status": "documented",
+  "summary": "Codex reads the review skill from .agents/skills; on GitHub, openai/codex-action runs it with an API key",
+  "choose_when": "the team uses Codex and has an OpenAI API key for CI",
+  "markers": ["codex-action", "OPENAI_API_KEY", "$reviewing-pull-requests"],
+  "vars": {"default_model": {"description": "model used while AI_REVIEW_MODEL is unset", "default": "codex"}},
+  "when": {
+    "platform=github-actions": {
+      "files": {"github/ai-review-codex.yml": ".github/workflows/ai-review-codex.yml"},
+      "requires": {"secrets": ["OPENAI_API_KEY (repository or organization secret)"]}
+    }
+  }
+}

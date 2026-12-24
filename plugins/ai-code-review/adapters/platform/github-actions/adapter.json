@@ -1,0 +1,9 @@
+{
+  "status": "documented",
+  "summary": "a read-only job runs the model and uploads review.json; a second job, with base-branch code only, posts it as one pull request review with inline comments",
+  "choose_when": "pull requests live on GitHub",
+  "files": {
+    "post_review.py": ".github/ai-review/post_review.py"
+  },
+  "requires": {}
+}

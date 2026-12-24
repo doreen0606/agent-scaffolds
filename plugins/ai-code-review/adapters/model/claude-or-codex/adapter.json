@@ -1,0 +1,20 @@
+{
+  "status": "documented",
+  "summary": "both workflows are installed and the repository variable AI_REVIEW_MODEL picks one (claude or codex) with no file edit; the Codex half is not yet run",
+  "choose_when": "the team uses one model now and wants to switch to the other later by changing a setting",
+  "markers": ["claude-code-action", "CLAUDE_CODE_OAUTH_TOKEN", "codex-action", "OPENAI_API_KEY"],
+  "links": {".claude/skills/reviewing-pull-requests": ".agents/skills/reviewing-pull-requests"},
+  "vars": {"default_model": {"description": "model used while AI_REVIEW_MODEL is unset: claude or codex", "default": "claude"}},
+  "when": {
+    "platform=github-actions": {
+      "files": {
+        "../claude/github/ai-review-claude.yml": ".github/workflows/ai-review-claude.yml",
+        "../codex/github/ai-review-codex.yml": ".github/workflows/ai-review-codex.yml"
+      },
+      "requires": {
+        "secrets": ["the secret of the model in use: CLAUDE_CODE_OAUTH_TOKEN or OPENAI_API_KEY"],
+        "variables": ["AI_REVIEW_MODEL, optional: set to codex to switch, unset or claude for Claude"]
+      }
+    }
+  }
+}
