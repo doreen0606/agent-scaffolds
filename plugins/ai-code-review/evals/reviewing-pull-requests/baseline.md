@@ -24,9 +24,11 @@ Patterns the skill must fix:
 3. **No actionable locations.** Findings without `file:line` cannot become inline comments.
 4. **No machine-readable output.** A publisher needs structured findings it can validate.
 5. **Padding.** Praise and summaries of the change.
+- Scenario 4 (a later push with earlier findings, added 2026-12-24) scored 2/6 without the skill and 2/6 with the skill before its Earlier findings section. Neither run wrote a `resolved` list with the fixing commits.
 
 ## Scores
 
 | Date | Agent model | Baseline | Skill |
 | --- | --- | --- | --- |
 | 2026-12-24 | sonnet | 16/24 | 24/24 |
+| 2026-12-24 | sonnet | 18/30 | 30/30 |

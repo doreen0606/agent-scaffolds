@@ -50,7 +50,11 @@ permission rules match only the plain command.
    Say plainly when a chosen adapter is `documented`: it follows the provider's docs and has
    not been run end to end. Pass the review language the request names as
    `--set language=<code>` (for example `zh-TW`); when it names none, use the default `en` and
-   say how to change it later. Do not stop to ask about anything the defaults cover.
+   say how to change it later. With `github-actions`, resolving fixed findings is on by default:
+   on a later push the review replies to each of its own threads that the push fixed, naming
+   the commit and how it was fixed when that differs, then resolves the thread. Pass
+   `--set resolve_fixed=false` only when the request asks to keep threads open. Do not stop to
+   ask about anything the defaults cover.
 4. **Plan, then apply.** Run
    `scaffold.py plan --target . --use model=<id> --use platform=<id> [--set KEY=VALUE]`,
    show the result, then run the same command with `apply`. When the request already states
@@ -59,7 +63,9 @@ permission rules match only the plain command.
 5. **Hand over.** Repeat the "Before the first run" list from the output, with how to create each
    secret. Explain how the review is published: a read-only job runs the model, and a separate
    job posts one review with inline comments using code from the base branch. For
-   `claude-or-codex`, name the repository variable `AI_REVIEW_MODEL` and its values. Tell the
+   `claude-or-codex`, name the repository variable `AI_REVIEW_MODEL` and its values. With
+   `github-actions`, say that the repository variable `AI_REVIEW_RESOLVE_FIXED` (`true` or
+   `false`) turns resolving on or off without editing files. Tell the
    user to commit the generated files with `.scaffolds/ai-code-review.json`.
 
 ## Changing an existing setup

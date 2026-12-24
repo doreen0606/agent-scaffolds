@@ -166,6 +166,17 @@ class WorkflowTest(unittest.TestCase):
             self.assertLessEqual({".agents/skills/reviewing-pull-requests", ".agents/ai-review",
                                   "AGENTS.md", "CLAUDE.md"}, restored, model)
 
+    def test_collector_runs_only_the_base_branch_copy_and_can_be_turned_off(self):
+        for model, path in self.FILES.items():
+            text = path.read_text()
+            step = text.split("      - name: Collect the open findings of earlier reviews\n", 1)[1].split("      - ", 1)[0]
+            self.assertIn("(vars.AI_REVIEW_RESOLVE_FIXED || '{{scaffold.resolve_fixed}}') == 'true'", step, model)
+            self.assertIn('git cat-file -e "$BASE_SHA:.github/ai-review/collect_earlier.py"', step, model)
+            self.assertIn(".github/ai-review", re.search(r"for path in (.*); do", text).group(1), model)
+            publish = text.split("\n  publish:\n", 1)[1]
+            self.assertIn("RESOLVE_FIXED: ${{ vars.AI_REVIEW_RESOLVE_FIXED || '{{scaffold.resolve_fixed}}' }}", publish)
+            self.assertIn("extra=(--resolve", publish, model)
+
     def test_every_job_has_a_timeout(self):
         for model, path in self.FILES.items():
             text = path.read_text()

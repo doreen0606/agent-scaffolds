@@ -4,6 +4,8 @@
   python3 scripts/validate_review.py review.json                      # check only
   python3 scripts/validate_review.py review.json --markdown review.md  # check, then write markdown
 
+review.json holds new findings and, on a later push, the earlier findings the push fixed.
+
 The reviewer runs it before finishing; the publisher runs it again before posting, because the
 file is model output and the pull request it describes is untrusted. Standard library only.
 Exit 0 = valid, 1 = invalid (each problem printed), 2 = unreadable.
@@ -12,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path, PurePosixPath
 
@@ -23,13 +26,19 @@ OPTIONAL = ("pre_existing",)
 MAX_FINDINGS = 50
 MAX_PATH = 300
 MAX_TEXT = 2000
+MAX_HOW = 1000
+MAX_ID = 200
+TOP_LEVEL = ("findings", "resolved")
+RESOLVED_KEYS = ("id", "commit", "how")
+COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
 NO_FINDINGS = "No blocking findings."
 
 
 def problems(review) -> list[str]:
     if not isinstance(review, dict):
         return ["the top level must be an object with a 'findings' list"]
-    found = [f"unknown top-level key '{k}'" for k in review if k != "findings"]
+    found = [f"unknown top-level key '{k}'" for k in review if k not in TOP_LEVEL]
+    found += resolved_problems(review.get("resolved", []))
     findings = review.get("findings")
     if not isinstance(findings, list):
         return found + ["'findings' must be a list"]
@@ -65,6 +74,29 @@ def problems(review) -> list[str]:
     return found
 
 
+def resolved_problems(resolved) -> list[str]:
+    """Earlier findings the new commits fix: id, the fixing commit, and how when it differs."""
+    if not isinstance(resolved, list):
+        return ["'resolved' must be a list"]
+    found = []
+    if len(resolved) > MAX_FINDINGS:
+        found.append(f"{len(resolved)} resolved entries; at most {MAX_FINDINGS}")
+    for i, item in enumerate(resolved):
+        where = f"resolved[{i}]"
+        if not isinstance(item, dict):
+            found.append(f"{where} must be an object")
+            continue
+        found += [f"{where} is missing '{k}'" for k in ("id", "commit") if k not in item]
+        found += [f"{where} has unknown key '{k}'" for k in item if k not in RESOLVED_KEYS]
+        if "id" in item and (not isinstance(item["id"], str) or not item["id"].strip() or len(item["id"]) > MAX_ID):
+            found.append(f"{where}.id must be non-empty text of at most {MAX_ID} characters")
+        if "commit" in item and not (isinstance(item["commit"], str) and COMMIT.match(item["commit"])):
+            found.append(f"{where}.commit must be a commit sha: 7 to 40 lowercase hex characters")
+        if "how" in item and (not isinstance(item["how"], str) or len(item["how"]) > MAX_HOW):
+            found.append(f"{where}.how must be text of at most {MAX_HOW} characters")
+    return found
+
+
 def finding_line(item: dict) -> str:
     mark = " (pre-existing)" if item.get("pre_existing") else ""
     return (f"- `{item['path']}:{item['line']}` **{item['category'].capitalize()}**{mark} · "
@@ -73,9 +105,10 @@ def finding_line(item: dict) -> str:
 
 def to_markdown(review: dict) -> str:
     findings = review["findings"]
+    resolved = f"{len(review['resolved'])} earlier finding(s) fixed." if review.get("resolved") else ""
     if not findings:
-        return NO_FINDINGS + "\n"
-    parts = []
+        return "\n\n".join(p for p in (NO_FINDINGS, resolved) if p) + "\n"
+    parts = [resolved] if resolved else []
     if not any(f["severity"] == "blocking" for f in findings):
         parts.append(NO_FINDINGS)
     for severity in SEVERITIES:
@@ -111,7 +144,7 @@ def main(argv: list[str]) -> int:
     if args.markdown:
         args.markdown.parent.mkdir(parents=True, exist_ok=True)
         args.markdown.write_text(to_markdown(review), encoding="utf-8")
-    print(f"{args.review}: {len(review['findings'])} finding(s), valid")
+    print(f"{args.review}: {len(review['findings'])} finding(s), {len(review.get('resolved', []))} resolved, valid")
     return 0
 
 

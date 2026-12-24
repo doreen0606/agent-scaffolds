@@ -33,7 +33,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          for path in .agents/skills/reviewing-pull-requests .agents/ai-review AGENTS.md CLAUDE.md; do
+          for path in .agents/skills/reviewing-pull-requests .agents/ai-review .github/ai-review AGENTS.md CLAUDE.md; do
             if git cat-file -e "$BASE_SHA:$path" 2>/dev/null; then
               rm -rf "$path"
               git checkout "$BASE_SHA" -- "$path"
@@ -43,6 +43,21 @@ jobs:
           done
           git diff "$BASE_SHA...HEAD" > pr.diff
           mkdir -p review-output
+      # Runs only the base branch's collector: a later step of this job holds the model's secret.
+      - name: Collect the open findings of earlier reviews
+        if: (vars.AI_REVIEW_RESOLVE_FIXED || '{{scaffold.resolve_fixed}}') == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if git cat-file -e "$BASE_SHA:.github/ai-review/collect_earlier.py" 2>/dev/null; then
+            python3 .github/ai-review/collect_earlier.py --repo "$REPO" --pr "$PR" --out review-input/earlier.json \
+              || echo "::warning::Earlier findings could not be read, so none are resolved in this run."
+          else
+            echo "::notice::The base branch has no collector yet, so earlier findings are not checked."
+          fi
       - name: Review with Claude
         uses: anthropics/claude-code-action@v1
         with:
@@ -100,4 +115,11 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: python3 .github/ai-review/post_review.py --repo "$REPO" --pr "$PR" --commit "$HEAD_SHA" review-output/review.json
+          RESOLVE_FIXED: ${{ vars.AI_REVIEW_RESOLVE_FIXED || '{{scaffold.resolve_fixed}}' }}
+        run: |
+          extra=()
+          if [ "$RESOLVE_FIXED" = true ] && python3 .github/ai-review/post_review.py --help | grep -q -- --resolve; then
+            extra=(--resolve --language "{{scaffold.language}}")
+          fi
+          python3 .github/ai-review/post_review.py --repo "$REPO" --pr "$PR" --commit "$HEAD_SHA" "${extra[@]}" \
+            review-output/review.json

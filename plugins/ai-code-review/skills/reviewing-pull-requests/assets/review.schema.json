@@ -3,7 +3,9 @@
   "title": "Pull request review",
   "description": "What a reviewer writes and a publisher reads. scripts/validate_review.py enforces it.",
   "type": "object",
-  "required": ["findings"],
+  "required": [
+    "findings"
+  ],
   "additionalProperties": false,
   "properties": {
     "findings": {
@@ -11,16 +13,89 @@
       "maxItems": 50,
       "items": {
         "type": "object",
-        "required": ["path", "line", "severity", "category", "problem", "fix"],
+        "required": [
+          "path",
+          "line",
+          "severity",
+          "category",
+          "problem",
+          "fix"
+        ],
         "additionalProperties": false,
         "properties": {
-          "path": {"type": "string", "minLength": 1, "maxLength": 300, "description": "repo-relative path after the change"},
-          "line": {"type": "integer", "minimum": 1, "description": "line number in the file after the change"},
-          "severity": {"enum": ["blocking", "should-fix", "nit"]},
-          "category": {"enum": ["security", "leftover", "docs", "bug"]},
-          "problem": {"type": "string", "minLength": 1, "maxLength": 2000, "description": "the fact, one or two sentences"},
-          "fix": {"type": "string", "minLength": 1, "maxLength": 2000, "description": "the concrete change to make"},
-          "pre_existing": {"type": "boolean", "description": "true when the problem is outside the change"}
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "repo-relative path after the change"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "line number in the file after the change"
+          },
+          "severity": {
+            "enum": [
+              "blocking",
+              "should-fix",
+              "nit"
+            ]
+          },
+          "category": {
+            "enum": [
+              "security",
+              "leftover",
+              "docs",
+              "bug"
+            ]
+          },
+          "problem": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "the fact, one or two sentences"
+          },
+          "fix": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "the concrete change to make"
+          },
+          "pre_existing": {
+            "type": "boolean",
+            "description": "true when the problem is outside the change"
+          }
+        }
+      }
+    },
+    "resolved": {
+      "type": "array",
+      "maxItems": 50,
+      "description": "earlier findings this version of the pull request fixes; only ids given to the reviewer as earlier findings",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "commit"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "the earlier finding's id"
+          },
+          "commit": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{7,40}$",
+            "description": "the commit that fixed it, from the commits pushed since"
+          },
+          "how": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "how it was fixed, only when that differs from the finding's suggested fix"
+          }
         }
       }
     }

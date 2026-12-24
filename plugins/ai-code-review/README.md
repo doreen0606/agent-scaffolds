@@ -22,21 +22,24 @@ a line and a concrete fix.
         │
         ▼
  ┌─ job: review ─────────────── permissions: contents read, pull-requests read ─┐
- │ checkout PR head (no stored credentials)                                      │
- │ restore .agents/ rules, AGENTS.md, CLAUDE.md from the base branch             │
- │ git diff base...head > pr.diff                                                │
+ │ checkout PR head (no stored credentials)                                     │
+ │ restore .agents/ rules, .github/ai-review, AGENTS.md, CLAUDE.md from base    │
+ │ git diff base...head > pr.diff                                               │
+ │ collect_earlier.py (base copy): its open threads + commits since ──▶         │
+ │   review-input/earlier.json                                                  │
  │ model adapter: claude-code-action  │  codex-action                           │
- │   └─ reviewing-pull-requests skill + .agents/ai-review/prompt.md              │
- │        └─ review-output/review.json ──▶ validate_review.py (schema)          │
- │ upload artifact                                                               │
- └───────────────────────────────────────────────────────────────────────────────┘
+ │   └─ reviewing-pull-requests skill + .agents/ai-review/prompt.md             │
+ │        └─ review-output/review.json: findings + resolved ──▶ validate        │
+ │ upload artifact                                                              │
+ └──────────────────────────────────────────────────────────────────────────────┘
         │ review.json (untrusted data)
         ▼
  ┌─ job: publish ────────────── permissions: contents read, pull-requests write ┐
- │ checkout base branch: only trusted code runs here                             │
- │ post_review.py: validate again, keep inline comments on changed lines,        │
- │                 neutralise @mentions, POST one review (event COMMENT)         │
- └───────────────────────────────────────────────────────────────────────────────┘
+ │ checkout base branch: only trusted code runs here                            │
+ │ post_review.py: validate again, keep inline comments on changed lines,       │
+ │                 neutralise @mentions, POST one review (event COMMENT)        │
+ │                 --resolve: reply "fixed in <commit>" (+ how), resolve thread │
+ └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
 Files in the target repository:
@@ -46,7 +49,9 @@ Files in the target repository:
 .agents/ai-review/prompt.md               core: the task, without pull request text
 .claude/skills/reviewing-pull-requests ─▶ link to the folder above (claude adapters)
 .github/workflows/ai-review-<model>.yml   model adapter, GitHub only
-.github/ai-review/post_review.py          platform adapter
+.github/ai-review/post_review.py          platform adapter: posts, replies, resolves
+.github/ai-review/collect_earlier.py      platform adapter: open earlier findings for the model
+.github/ai-review/github_api.py           platform adapter: shared GitHub API calls
 .scaffolds/ai-code-review.json            lock: version, choices, file hashes
 ```
 
@@ -64,6 +69,11 @@ Where do pull requests live?
 └─ elsewhere, or review by hand ────▶ platform=local
           ▼
 Which language for findings? ──▶ --set language=en | zh-TW | ...
+          ▼
+Resolve threads a later push fixes? (github-actions)
+├─ yes, the default ───────────────▶ resolve_fixed=true
+└─ keep them for people to close ──▶ --set resolve_fixed=false
+                                     AI_REVIEW_RESOLVE_FIXED overrides either
 ```
 
 | Decision | Choice | Because | Trade-off |
@@ -74,6 +84,7 @@ Which language for findings? ──▶ --set language=en | zh-TW | ...
 | Pull request title and body | Never in the prompt | They are the easiest place to hide instructions | The reviewer does not see the author's intent |
 | Review event | `COMMENT` only | Merging stays a human decision | Findings do not block a merge on their own |
 | Switching models | A repository variable with `claude-or-codex` | No file edit when the subscription changes | Two workflow files, one of them skipped on each run |
+| Fixed findings | The next run replies with the fixing commit, adds how when it differs from the suggestion, and resolves the thread | Authors see what closed each finding without a person tidying threads | A wrong judgment closes a thread; reopen it by hand |
 | Where generated files live | Copied into the target with a lock | Target CI needs no access to this repository; upgrades are a visible diff | Upgrades need a re-apply |
 
 ## Support matrix
@@ -134,6 +145,15 @@ unset it or set `claude` to switch back:
 gh variable set AI_REVIEW_MODEL --body codex
 ```
 
+On each later push, the review replies to each of its own open threads that the push fixed, for
+example `已在 <commit> 修正。` with `修正方式：…` when the fix differs from the suggestion, then
+resolves the thread. Findings still open are not posted again. To turn this off without editing
+files:
+
+```bash
+gh variable set AI_REVIEW_RESOLVE_FIXED --body false
+```
+
 Commit the generated files with `.scaffolds/ai-code-review.json`. The workflow runs on the next
 pull request that is opened, updated or marked ready for review. Draft pull requests are skipped.
 
@@ -159,6 +179,10 @@ To review a branch locally, ask the agent to review it against the main branch; 
   checkout stores no credentials. The Claude step uses the workflow token instead of the GitHub
   app's token. Only the publish job has `pull-requests: write`, and it runs only code from the
   base branch. Until the base branch has the publisher, it posts nothing.
+- **Earlier findings:** `collect_earlier.py` runs only from the base branch, because a later step
+  of the same job holds the model's secret. The publisher replies to and resolves only unresolved
+  threads it posted itself, marked by a hidden comment from the workflow account, and only for
+  commits of the pull request.
 - **Model output:** `post_review.py` validates `review.json` again and rejects paths outside the
   repository. It neutralises `@mentions` and posts with event `COMMENT`, which never approves or
   blocks.
@@ -170,7 +194,7 @@ To review a branch locally, ask the agent to review it against the main branch; 
 ## Evaluation
 
 - **Behavior evals** (2026-12-24, sonnet as the agent): setup 10/18 without the skill and 18/18
-  with it; review 16/24 without and 24/24 with. Details are in
+  with it; review 18/30 without and 30/30 with, including a later-push scenario that resolves fixed findings. Details are in
   `evals/setting-up-ai-code-review/baseline.md` and `evals/reviewing-pull-requests/baseline.md`.
 - **Trigger evals:** 42 of 42 queries routed correctly over 3 runs each (20 for the setup skill,
   22 for the review skill).
@@ -179,7 +203,7 @@ To review a branch locally, ask the agent to review it against the main branch; 
 
 ## Limitations
 
-- Every run posts a new review; earlier reviews on the same pull request stay.
+- Every run posts a new review; findings still open from earlier runs are not repeated in it.
 - Only GitHub has a CI adapter. Other code hosts use `local`.
 - A pull request that changes the review rules is reviewed with the base branch's rules.
 - The pull request that adds the scaffold is not posted; its review is in the `ai-review`
