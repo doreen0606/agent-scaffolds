@@ -1,0 +1,29 @@
+# Weekly: opens, updates or closes one issue listing actions GitHub warns are deprecated.
+# Dependabot opens pull requests for security advisories only (see dependabot.yml).
+name: action-deprecations
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  checks: read
+  contents: read
+  issues: write
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Report deprecated actions
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: python3 ci/action_deprecations.py --repo "$REPO" --branch "$BRANCH"

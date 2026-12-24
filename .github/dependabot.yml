@@ -1,10 +1,13 @@
-# Keeps the pinned actions in this repository's workflows current. Dependabot does not read the
-# workflow templates under plugins/; update those with the same shas when it opens a pull request.
+# Security updates only: open-pull-requests-limit 0 turns off routine version updates, and
+# Dependabot still opens one pull request per security advisory, weekly, with the settings below.
+# Deprecated actions are reported by .github/workflows/action-deprecations.yml as an issue.
+# Dependabot does not read the workflow templates under plugins/; update those with the same shas.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     commit-message:
       prefix: ci

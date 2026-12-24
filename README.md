@@ -14,7 +14,8 @@ The core never changes.
   setting-up-<plugin> skill
     1. inspects the repo (runtimes, CI, existing files)
     2. scaffold.py options ──▶ adapters per port, with status and "choose when"
-    3. recommends one adapter per port as a decision tree
+    3. decides one adapter per port from your request and repo,
+       and asks you about any port they do not settle
     4. scaffold.py plan ──▶ you approve ──▶ scaffold.py apply
             │
             ▼
