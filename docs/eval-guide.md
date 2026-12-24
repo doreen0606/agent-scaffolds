@@ -53,6 +53,10 @@ installed skill, so this is a proxy. It still catches the two failures that matt
 - `expected_behavior`: each item must be checkable from the final files plus the agent's reply.
   Write "wrangler.toml has no database_id", not "handles config well".
 
+- `undecided`: `true` marks a request that gives no clue, such as "add AI review". Every setup skill
+  has at least one. It expects a question for each undecided port that offers every selectable
+  adapter, and no written files. The run is a single turn, so the reply ends with the question.
+
 ```bash
 python3 ci/run_behavior_evals.py --skill cloudflare-self-hosting            # baseline + with-skill
 python3 ci/run_behavior_evals.py --skill cloudflare-self-hosting --arm skill

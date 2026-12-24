@@ -16,6 +16,8 @@ It applies to new plugins, new adapters and architecture changes. In short:
 - Model, tool, action and secret names appear only under `adapters/`.
 - Pin every GitHub Action to a full commit sha with a `# vX.Y.Z` comment, in templates and in
   this repository's workflows. Resolve the sha from the action's own release tag.
+  Dependabot opens pull requests for security advisories only; the weekly
+  `action-deprecations` workflow keeps one issue listing deprecated actions and their latest release.
 
 ## Checks
 

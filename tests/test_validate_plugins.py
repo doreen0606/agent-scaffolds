@@ -120,6 +120,29 @@ class ValidatorTest(unittest.TestCase):
         self.assertIn("when 'model=beta' must be OTHER_PORT=ADAPTER_ID", errors)
         self.assertIn("missing file 'gone.yml'", errors)
 
+    def test_every_port_needs_a_question(self):
+        self.edit("scaffold.json", '"decided_by": "the request names a place"', '"decided_by": ""')
+        self.assertIn("questions.platform needs", self.errors())
+
+    def test_question_for_an_unknown_port(self):
+        self.edit("scaffold.json", '"questions": {', '"questions": {"cloud": {"ask": "a", "decided_by": "b"},')
+        self.assertIn("questions.cloud names no port", self.errors())
+
+    def test_selectable_adapter_needs_an_answer(self):
+        self.edit("adapters/model/beta/adapter.json", '"answer": "We run beta"', '"answer": ""')
+        self.assertIn("adapter.json needs a real 'answer'", self.errors())
+
+    def test_decision_path_must_show_the_question_and_every_adapter(self):
+        self.edit("README.md", "Where should it run?", "Place?")
+        self.edit("README.md", "model=beta", "beta")
+        errors = self.errors()
+        self.assertIn("Decision path must contain the question 'Where should it run?'", errors)
+        self.assertIn("Decision path must show model=beta", errors)
+
+    def test_setup_skill_needs_an_undecided_scenario(self):
+        self.edit(f"evals/setting-up-{NAME}/behavior-eval.json", '"undecided": true', '"undecided": false')
+        self.assertIn('"undecided": true', self.errors())
+
     def test_changelog_needs_current_version(self):
         self.edit(".claude-plugin/plugin.json", '"1.0.0"', '"1.1.0"')
         self.assertIn("'## 1.1.0' entry", self.errors())

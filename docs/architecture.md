@@ -9,6 +9,7 @@ and a shared generator writes the result into it with a lock file.
 - [The shape of a plugin](#the-shape-of-a-plugin)
 - [Patterns and what each one buys](#patterns-and-what-each-one-buys)
 - [What goes where](#what-goes-where)
+- [Deciding, or asking](#deciding-or-asking)
 - [Generated copies, not live links](#generated-copies-not-live-links)
 - [Adding a model, a platform or a plugin](#adding-a-model-a-platform-or-a-plugin)
 
@@ -16,7 +17,7 @@ and a shared generator writes the result into it with a lock file.
 
 ```text
 plugins/<plugin>/
-├── scaffold.json ─────────────── ports, defaults, core files, values
+├── scaffold.json ─────────────── ports, questions, defaults, core files, values
 ├── core/ ─────────────────────── model-neutral files copied into the target repo
 │                                 (contracts, schemas, stdlib scripts)
 ├── skills/
@@ -76,6 +77,33 @@ Is it about WHAT the workflow decides or produces?
 Deterministic work is code, not prompt: parsing diffs, validating output, posting comments,
 writing files. A model is used only where judgement is needed, and its output crosses a
 contract before code acts on it.
+
+## Deciding, or asking
+
+A user may say only "add AI review". Every plugin turns that into the same short path:
+
+```text
+for each port, in the order scaffold.json lists them
+├─ the lock file records a choice ─────────▶ keep it
+├─ `decided_by` holds (request or repo) ───▶ take that adapter, say what decided it
+└─ nothing decides it ─────────────────────▶ ask `ask`, offer each adapter's `answer`,
+                                             default first; write nothing until answered
+          ▼
+every port decided ──▶ plan ──▶ apply --use port=id ...
+```
+
+| Part | Lives in | Holds |
+| --- | --- | --- |
+| `questions.<port>.decided_by` | `scaffold.json` | the evidence that settles the port without asking |
+| `questions.<port>.ask` | `scaffold.json` | the question, in words a user knows; the same sentence is in the README Decision path |
+| `answer` | each `adapter.json` | the option this adapter adds to the question, so a new adapter needs no edit elsewhere |
+
+A default is the answer offered first, never a decision: on a first run `scaffold.py apply` writes
+nothing while a port has no `--use`, and prints the questions. Only ports are asked about; values
+with a default are stated in the plan.
+
+When a user can sensibly keep several options of one port side by side, that combination is its
+own adapter with its own `answer`. Choosing a single option generates files for that option only.
 
 ## Generated copies, not live links
 
