@@ -2,6 +2,7 @@
   "status": "documented",
   "summary": "REPLACE ME: run the workflow by hand in an agent session",
   "choose_when": "REPLACE ME: no CI is needed yet",
+  "answer": "REPLACE ME: Run it by hand in an agent session",
   "files": {},
   "requires": {}
 }

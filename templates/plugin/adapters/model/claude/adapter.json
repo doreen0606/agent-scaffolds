@@ -2,6 +2,7 @@
   "status": "documented",
   "summary": "REPLACE ME: Claude Code reads the skills through a .claude/skills link to .agents/skills",
   "choose_when": "REPLACE ME: the team runs Claude Code",
+  "answer": "REPLACE ME: We have a Claude account",
   "markers": [".claude/skills", "CLAUDE_CODE_OAUTH_TOKEN"],
   "files": {},
   "links": {},

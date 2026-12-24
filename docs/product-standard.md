@@ -19,8 +19,8 @@ explains the gates.
 
 | Gate | The author does | CI checks |
 | --- | --- | --- |
-| ① Proposal | Name the problem, the ports, at least two options per decision, and why existing tools fall short | README has a Decision path diagram and a support row per adapter |
-| ② RED | Write 3+ behavior scenarios and the trigger queries; run the baseline arm before any SKILL.md; record the failures | `evals/<skill>/` has both eval files and `baseline.md` |
+| ① Proposal | Name the problem, the ports, at least two options per decision, and why existing tools fall short | README has a Decision path diagram and a support row per adapter; every port has a question and every selectable adapter an answer, and the diagram shows them |
+| ② RED | Write 3+ behavior scenarios and the trigger queries; run the baseline arm before any SKILL.md; record the failures | `evals/<skill>/` has both eval files and `baseline.md`; the setup skill has an `"undecided": true` scenario |
 | ③ GREEN | Write the smallest skill and core that fix those failures; re-run both arms | The latest `baseline.md` score row shows the skill beating the baseline |
 | ④ Trial | Run the scaffold on a real repository and fix false positives | README Evaluation names the trial, or says there has not been one |
 | ⑤ Review | Open a pull request into `main`; it gets an AI review and a human review | The validator, unit tests and secret scan pass |
@@ -32,6 +32,8 @@ Structural rules that hold at every gate:
 - `skills/setting-up-<plugin>/scripts/scaffold.py` is byte-identical to `lib/scaffold.py`.
 - Every `uses:` in a generated or repository workflow is a full commit sha with the release as a
   comment (`actions/checkout@<40 hex> # v5.1.0`). A tag can be moved to other code; a sha cannot.
+- On a first run, `scaffold.py apply` writes nothing while a port is undecided
+  ([architecture.md](architecture.md#deciding-or-asking)).
 - Plugin and skill names never contain a model or vendor name.
 - README and SKILL.md contain no placeholders and no decision history ([writing.md](writing.md)).
 

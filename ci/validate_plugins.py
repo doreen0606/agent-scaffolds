@@ -8,6 +8,8 @@ Deterministic, no network, no secrets, so it gates every merge. Every rule is an
   readme        the fixed section outline, ASCII diagrams, a support row per adapter,
                 no decision history and no placeholders
   ports         scaffold.json declares ports; each has at least one adapter with a valid status
+  questions     every port has a question and what decides it, every selectable adapter an answer,
+                and the README Decision path shows them all
   boundary      core/ and skills/ never name a model adapter's markers
   generator     skills/setting-up-<plugin>/scripts/scaffold.py equals lib/scaffold.py
   skills        frontmatter, body, trigger and behavior evals, baseline beats skill-less run
@@ -169,6 +171,36 @@ def check_ports(plugin: Plugin, report: Report) -> list[tuple[str, str, str]]:
     return adapters
 
 
+def check_questions(plugin: Plugin, adapters: list[tuple[str, str, str]], report: Report) -> None:
+    """The path a user without a stated preference is taken through (docs/architecture.md)."""
+    manifest_path, readme = plugin.path / "scaffold.json", plugin.path / "README.md"
+    if not manifest_path.exists():
+        return
+    manifest = read_json(manifest_path)
+    questions = manifest.get("questions", {})
+    path = readme_sections(readme.read_text(encoding="utf-8")).get("Decision path", "") if readme.exists() else ""
+    for port in questions:
+        if port not in manifest.get("ports", {}):
+            report.error(plugin.name, f"questions.{port} names no port in scaffold.json")
+    for port in manifest.get("ports", {}):
+        question = questions.get(port, {})
+        for key in ("ask", "decided_by"):
+            if not question.get(key) or PLACEHOLDERS.search(question[key]):
+                report.error(plugin.name, f"questions.{port} needs a real '{key}' (what to ask when the user gave no clue)")
+        if question.get("ask") and question["ask"] not in path:
+            report.error(plugin.name, f"Decision path must contain the question '{question['ask']}'")
+    for port, adapter_id, status in adapters:
+        if status == "unsupported":
+            continue
+        where = plugin.path / "adapters" / port / adapter_id / "adapter.json"
+        answer = read_json(where).get("answer", "")
+        if not answer or PLACEHOLDERS.search(answer):
+            report.error(f"{plugin.name}/adapters/{port}/{adapter_id}",
+                         "adapter.json needs a real 'answer' (the option a user picks when asked)")
+        if not re.search(rf"\b{re.escape(port)}={re.escape(adapter_id)}(?![\w-])", path):
+            report.error(plugin.name, f"Decision path must show {port}={adapter_id}")
+
+
 def check_boundary(plugin: Plugin, report: Report) -> None:
     markers = set(GLOBAL_MARKERS)
     for meta_path in plugin.path.glob("adapters/*/*/adapter.json"):
@@ -224,6 +256,7 @@ def validate(root: Path) -> Report:
         check_manifest(plugin, report)
         adapters = check_ports(plugin, report)
         check_readme(plugin, adapters, report)
+        check_questions(plugin, adapters, report)
         check_boundary(plugin, report)
         check_pinned_actions(plugin.name, generated_files(plugin), report, plugin.path)
         check_generator(root, plugin, report)

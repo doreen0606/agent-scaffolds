@@ -28,7 +28,13 @@ core/greeting.txt ──▶ port: model ──▶ alpha | beta
 ## Decision path
 
 ```text
-Which runtime? ── alpha ──▶ model=alpha
+Which runtime does the team run?
+├─ alpha ──▶ model=alpha
+├─ beta ───▶ model=beta
+└─ gamma ──▶ model=gamma is unsupported
+Where should it run?
+├─ by hand ──▶ platform=here
+└─ in CI ────▶ platform=ci
 ```
 
 ## Support matrix
@@ -100,6 +106,9 @@ def build_repo(root: Path) -> Path:
         "name": NAME,
         "ports": {"model": "which runtime reads the skill", "platform": "where it runs"},
         "defaults": {"model": "alpha", "platform": "here"},
+        "questions": {
+            "model": {"ask": "Which runtime does the team run?", "decided_by": "the request names a runtime"},
+            "platform": {"ask": "Where should it run?", "decided_by": "the request names a place"}},
         "core": {"files": {"core/greeting.txt": "greeting.txt", "core/shared": ".agents/shared"}},
         "vars": {"who": {"description": "who to greet", "default": "world"}},
     })
@@ -107,6 +116,7 @@ def build_repo(root: Path) -> Path:
     write(plugin / "core" / "shared" / "rules.md", "rules\n")
     write_json(plugin / "adapters" / "model" / "alpha" / "adapter.json", {
         "status": "verified", "summary": "alpha runtime", "choose_when": "the team runs alpha",
+        "answer": "We run alpha",
         "markers": ["ALPHA_TOKEN"], "files": {"run.yml": ".ci/alpha.yml"},
         "links": {".alpha/shared": ".agents/shared"}, "requires": {"secrets": ["ALPHA_TOKEN"]},
         "when": {"platform=ci": {"files": {"ci-job.yml": ".ci/alpha-job.yml"},
@@ -115,10 +125,12 @@ def build_repo(root: Path) -> Path:
     write(plugin / "adapters" / "model" / "alpha" / "ci-job.yml", "job: alpha\n")
     for platform in ("here", "ci"):
         write_json(plugin / "adapters" / "platform" / platform / "adapter.json", {
-            "status": "verified", "summary": f"run {platform}", "choose_when": f"you want {platform}"})
+            "status": "verified", "summary": f"run {platform}", "choose_when": f"you want {platform}",
+            "answer": f"Run it {platform}"})
     write(plugin / "adapters" / "model" / "alpha" / "run.yml", "uses: alpha with ALPHA_TOKEN\n")
     write_json(plugin / "adapters" / "model" / "beta" / "adapter.json", {
         "status": "documented", "summary": "beta runtime", "choose_when": "the team runs beta",
+        "answer": "We run beta",
         "files": {"run.yml": ".ci/beta.yml"},
     })
     write(plugin / "adapters" / "model" / "beta" / "run.yml", "uses: beta\n")
@@ -133,7 +145,8 @@ def build_repo(root: Path) -> Path:
         {"query": "set up the demo flow", "should_trigger": True},
         {"query": "write a poem", "should_trigger": False}])
     write_json(evals / "behavior-eval.json", [
-        {"query": f"q{i}", "expected_behavior": ["greeting.txt exists"]} for i in range(3)])
+        *({"query": f"q{i}", "expected_behavior": ["greeting.txt exists"]} for i in range(2)),
+        {"query": "set it up", "undecided": True, "expected_behavior": ["no file is written"]}])
     write(evals / "baseline.md", "# Baseline\n\n## Scores\n\n| Date | Agent model | Baseline | Skill |\n"
           "| --- | --- | --- | --- |\n| 2026-12-24 | sonnet | 1/3 | 3/3 |\n")
     return plugin
