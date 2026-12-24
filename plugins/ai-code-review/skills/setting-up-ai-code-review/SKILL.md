@@ -10,7 +10,9 @@ workflow by hand: `scripts/scaffold.py` writes the files, records them in
 `.scaffolds/ai-code-review.json`, and refuses to overwrite files someone edited.
 
 Run the script from the target repository root, with the path of this skill's folder:
-`python3 <this skill's folder>/scripts/scaffold.py <command>`.
+`python3 <this skill's folder>/scripts/scaffold.py <command>`. Run each call as its own command
+with the literal path, not chained with `&&` or `;` and not through a shell variable:
+permission rules match only the plain command.
 
 ## Workflow
 
@@ -46,8 +48,9 @@ Run the script from the target repository root, with the path of this skill's fo
    | Anything else, or reviews by hand | `local` |
 
    Say plainly when a chosen adapter is `documented`: it follows the provider's docs and has
-   not been run end to end. Ask for the review language if the request does not give one, and
-   pass it as `--set language=<code>` (for example `zh-TW`).
+   not been run end to end. Pass the review language the request names as
+   `--set language=<code>` (for example `zh-TW`); when it names none, use the default `en` and
+   say how to change it later. Do not stop to ask about anything the defaults cover.
 4. **Plan, then apply.** Run
    `scaffold.py plan --target . --use model=<id> --use platform=<id> [--set KEY=VALUE]`,
    show the result, then run the same command with `apply`. When the request already states

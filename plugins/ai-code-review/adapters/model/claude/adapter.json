@@ -1,5 +1,5 @@
 {
-  "status": "verified",
+  "status": "documented",
   "summary": "Claude Code reads the review skill through a .claude/skills link; on GitHub, claude-code-action runs it with a subscription token",
   "choose_when": "the team uses Claude Code, with a Claude Pro or Max subscription or an Anthropic API key",
   "markers": [

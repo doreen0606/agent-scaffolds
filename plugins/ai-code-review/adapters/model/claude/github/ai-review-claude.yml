@@ -49,7 +49,7 @@ jobs:
           prompt: "/reviewing-pull-requests Follow .agents/ai-review/prompt.md."
           claude_args: >-
             --permission-mode default
-            --allowedTools "Read,Glob,Grep,Write,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(python3 .claude/skills/reviewing-pull-requests/scripts/:*),Bash(python3 .agents/skills/reviewing-pull-requests/scripts/:*)"
+            --allowedTools "Read,Glob,Grep,Write,Bash(git diff *),Bash(git log *),Bash(git show *),Bash(python3 .claude/skills/reviewing-pull-requests/scripts/*),Bash(python3 .agents/skills/reviewing-pull-requests/scripts/*)"
       - name: Check the review
         run: python3 .agents/skills/reviewing-pull-requests/scripts/validate_review.py review-output/review.json
       - uses: actions/upload-artifact@v4

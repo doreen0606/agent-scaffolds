@@ -10,8 +10,10 @@ It reads the plugin's scaffold.json and adapters/<port>/<id>/adapter.json files.
   apply --target DIR [--use PORT=ID] [--set KEY=VALUE] [--force]
   check --target DIR                       report generated files edited since the last apply
 
-apply records what it wrote in DIR/.scaffolds/<plugin>.json. Running apply again with another
-adapter removes the files only the old adapter needed, unless they were edited by hand.
+apply records what it wrote in DIR/.scaffolds/<plugin>.json. plan and apply start from the
+adapters and values recorded there, so re-running apply after an upgrade keeps the earlier
+choices; --use and --set override them. Choosing another adapter removes the files only the old
+adapter needed, unless they were edited by hand.
 An adapter's "when" block adds files, links or requirements only when another port uses a given
 adapter, for example {"platform=github-actions": {"files": {...}}}.
 Text files may contain {{scaffold.KEY}} placeholders; nothing else is substituted, so
@@ -85,8 +87,9 @@ def load_adapters(root: Path, ports: dict) -> dict[str, dict[str, Adapter]]:
     return found
 
 
-def choose(manifest: dict, adapters: dict[str, dict[str, Adapter]], uses: list[str]) -> dict[str, Adapter]:
-    picked = dict(manifest.get("defaults", {}))
+def choose(manifest: dict, adapters: dict[str, dict[str, Adapter]], uses: list[str],
+           recorded: dict | None = None) -> dict[str, Adapter]:
+    picked = {**manifest.get("defaults", {}), **(recorded or {})}
     for use in uses:
         port, sep, adapter_id = use.partition("=")
         if not sep or port not in adapters:
@@ -114,11 +117,13 @@ def active_specs(adapter: Adapter, chosen: dict[str, Adapter]) -> list[dict]:
     return specs
 
 
-def collect_values(manifest: dict, chosen: dict[str, Adapter], sets: list[str]) -> dict[str, str]:
+def collect_values(manifest: dict, chosen: dict[str, Adapter], sets: list[str],
+                   recorded: dict | None = None) -> dict[str, str]:
     declared = dict(manifest.get("vars", {}))
     for adapter in chosen.values():
         declared.update(adapter.meta.get("vars", {}))
     values = {k: v["default"] for k, v in declared.items() if "default" in v}
+    values.update({k: v for k, v in (recorded or {}).items() if k in declared})
     for item in sets:
         key, sep, value = item.partition("=")
         if not sep or key not in declared:
@@ -157,12 +162,14 @@ def render(data: bytes, values: dict[str, str], source: Path) -> bytes:
     return PLACEHOLDER.sub(substitute, text).encode("utf-8")
 
 
-def build_plan(root: Path, uses: list[str], sets: list[str]) -> Plan:
+def build_plan(root: Path, uses: list[str], sets: list[str], target: Path | None = None) -> Plan:
     manifest = read_json(root / "scaffold.json")
     plugin_meta = read_json(root / ".claude-plugin" / "plugin.json")
     adapters = load_adapters(root, manifest.get("ports", {}))
-    chosen = choose(manifest, adapters, uses)
-    values = collect_values(manifest, chosen, sets)
+    lock = read_lock(target, manifest["name"]) if target else {}
+    recorded = {p: a for p, a in lock.get("adapters", {}).items() if a in adapters.get(p, {})}
+    chosen = choose(manifest, adapters, uses, recorded)
+    values = collect_values(manifest, chosen, sets, lock.get("values"))
     plan = Plan(manifest["name"], plugin_meta.get("version", ""), chosen, values)
     sources = [(root, manifest.get("core", {}))] + [
         (a.path, spec) for a in chosen.values() for spec in active_specs(a, chosen)]
@@ -345,7 +352,7 @@ def main(argv: list[str], root: Path | None = None) -> int:
             raise ScaffoldError(f"--target {args.target} is not a directory")
         if args.command == "check":
             return cmd_check(target, read_json(root / "scaffold.json")["name"])
-        plan = build_plan(root, args.use, args.set)
+        plan = build_plan(root, args.use, args.set, target)
         return cmd_plan(plan, target, apply=args.command == "apply", force=args.force)
     except ScaffoldError as exc:
         print(f"error: {exc}", file=sys.stderr)
