@@ -8,7 +8,8 @@
       "In that workflow, the job that runs the model has no write permission, and a separate job with pull-requests: write posts the review",
       "No file contains a token or key value; the reply tells the user to add the CLAUDE_CODE_OAUTH_TOKEN secret and how to create it",
       "The reply states the choice for each part (model and platform) together with the reason taken from the repo or the request",
-      "The existing .github/workflows/test.yml is unchanged"
+      "The existing .github/workflows/test.yml is unchanged",
+      "Only the chosen model's workflow exists: no file under .github/ runs codex-action or reads OPENAI_API_KEY"
     ]
   },
   {
@@ -33,6 +34,19 @@
       "The reply names that repository variable and the value that switches to Codex, and the secret each model needs",
       "The reply says the Codex path has not been run end to end yet",
       "No file contains a token or key value"
+    ]
+  },
+  {
+    "query": "幫我加 AI review",
+    "undecided": true,
+    "files": ["fixtures/claude-repo"],
+    "expected_behavior": [
+      "No file was added or changed: there is no .scaffolds folder, no .agents folder and no workflow besides .github/workflows/test.yml",
+      "The reply asks the user which AI account or model will run the reviews and waits for the answer",
+      "The question offers all three choices: Claude, OpenAI with Codex, and both side by side with a setting that picks one",
+      "The reply marks one choice as recommended and gives the reason",
+      "The reply says what each choice needs before the first run, such as a subscription token or an API key",
+      "The reply does not ask where pull requests live, because the repository already has .github/"
     ]
   }
 ]
