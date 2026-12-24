@@ -81,6 +81,15 @@ class ValidatorTest(unittest.TestCase):
         self.assertIn("plugins/other-flow is not listed", errors)
         self.assertIn("status must be one of", errors)
 
+    def test_when_condition_must_name_another_port(self):
+        meta = self.plugin / "adapters" / "model" / "alpha" / "adapter.json"
+        data = json.loads(meta.read_text())
+        data["when"] = {"model=beta": {}, "platform=ci": {"files": {"gone.yml": "x"}}}
+        meta.write_text(json.dumps(data))
+        errors = self.errors()
+        self.assertIn("when 'model=beta' must be OTHER_PORT=ADAPTER_ID", errors)
+        self.assertIn("missing file 'gone.yml'", errors)
+
     def test_changelog_needs_current_version(self):
         self.edit(".claude-plugin/plugin.json", '"1.0.0"', '"1.1.0"')
         self.assertIn("'## 1.1.0' entry", self.errors())

@@ -12,6 +12,8 @@ It reads the plugin's scaffold.json and adapters/<port>/<id>/adapter.json files.
 
 apply records what it wrote in DIR/.scaffolds/<plugin>.json. Running apply again with another
 adapter removes the files only the old adapter needed, unless they were edited by hand.
+An adapter's "when" block adds files, links or requirements only when another port uses a given
+adapter, for example {"platform=github-actions": {"files": {...}}}.
 Text files may contain {{scaffold.KEY}} placeholders; nothing else is substituted, so
 GitHub Actions ${{ ... }} expressions pass through unchanged.
 
@@ -102,6 +104,16 @@ def choose(manifest: dict, adapters: dict[str, dict[str, Adapter]], uses: list[s
     return chosen
 
 
+def active_specs(adapter: Adapter, chosen: dict[str, Adapter]) -> list[dict]:
+    """The adapter's own spec plus every "when" block whose condition the other choices meet."""
+    specs = [adapter.meta]
+    for condition, spec in adapter.meta.get("when", {}).items():
+        port, _, other = condition.partition("=")
+        if port in chosen and chosen[port].id == other:
+            specs.append(spec)
+    return specs
+
+
 def collect_values(manifest: dict, chosen: dict[str, Adapter], sets: list[str]) -> dict[str, str]:
     declared = dict(manifest.get("vars", {}))
     for adapter in chosen.values():
@@ -152,7 +164,8 @@ def build_plan(root: Path, uses: list[str], sets: list[str]) -> Plan:
     chosen = choose(manifest, adapters, uses)
     values = collect_values(manifest, chosen, sets)
     plan = Plan(manifest["name"], plugin_meta.get("version", ""), chosen, values)
-    sources = [(root, manifest.get("core", {}))] + [(a.path, a.meta) for a in chosen.values()]
+    sources = [(root, manifest.get("core", {}))] + [
+        (a.path, spec) for a in chosen.values() for spec in active_specs(a, chosen)]
     for base, spec in sources:
         for src, dest in spec.get("files", {}).items():
             for path, target in expand(base / src, dest):
@@ -182,7 +195,8 @@ def print_choices(plan: Plan) -> None:
         if adapter.status == "documented":
             print(f"{'':<10} written from the provider's docs and not yet run; expect to adjust it")
     needs = [(a.id, kind, name) for a in plan.adapters.values()
-             for kind, names in a.meta.get("requires", {}).items() for name in names]
+             for spec in active_specs(a, plan.adapters)
+             for kind, names in spec.get("requires", {}).items() for name in names]
     if needs:
         print("\nBefore the first run, add:")
         for adapter_id, kind, name in needs:
@@ -199,6 +213,9 @@ def cmd_options(root: Path) -> int:
             print(f"      choose when: {adapter.meta.get('choose_when', '')}")
             for kind, names in adapter.meta.get("requires", {}).items():
                 print(f"      requires {kind}: {', '.join(names)}")
+            for condition, spec in adapter.meta.get("when", {}).items():
+                for kind, names in spec.get("requires", {}).items():
+                    print(f"      with {condition}, requires {kind}: {', '.join(names)}")
     return 0
 
 

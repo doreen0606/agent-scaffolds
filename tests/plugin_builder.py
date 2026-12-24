@@ -38,6 +38,8 @@ Which runtime? ── alpha ──▶ model=alpha
 | model | alpha | verified | default |
 | model | beta | documented | from docs |
 | model | gamma | unsupported | no CI entry point |
+| platform | here | verified | default |
+| platform | ci | verified | in CI |
 
 ## Install
 
@@ -96,8 +98,8 @@ def build_repo(root: Path) -> Path:
     write(plugin / "README.md", README)
     write_json(plugin / "scaffold.json", {
         "name": NAME,
-        "ports": {"model": "which runtime reads the skill"},
-        "defaults": {"model": "alpha"},
+        "ports": {"model": "which runtime reads the skill", "platform": "where it runs"},
+        "defaults": {"model": "alpha", "platform": "here"},
         "core": {"files": {"core/greeting.txt": "greeting.txt", "core/shared": ".agents/shared"}},
         "vars": {"who": {"description": "who to greet", "default": "world"}},
     })
@@ -107,7 +109,13 @@ def build_repo(root: Path) -> Path:
         "status": "verified", "summary": "alpha runtime", "choose_when": "the team runs alpha",
         "markers": ["ALPHA_TOKEN"], "files": {"run.yml": ".ci/alpha.yml"},
         "links": {".alpha/shared": ".agents/shared"}, "requires": {"secrets": ["ALPHA_TOKEN"]},
+        "when": {"platform=ci": {"files": {"ci-job.yml": ".ci/alpha-job.yml"},
+                                  "requires": {"variables": ["ALPHA_REGION"]}}},
     })
+    write(plugin / "adapters" / "model" / "alpha" / "ci-job.yml", "job: alpha\n")
+    for platform in ("here", "ci"):
+        write_json(plugin / "adapters" / "platform" / platform / "adapter.json", {
+            "status": "verified", "summary": f"run {platform}", "choose_when": f"you want {platform}"})
     write(plugin / "adapters" / "model" / "alpha" / "run.yml", "uses: alpha with ALPHA_TOKEN\n")
     write_json(plugin / "adapters" / "model" / "beta" / "adapter.json", {
         "status": "documented", "summary": "beta runtime", "choose_when": "the team runs beta",

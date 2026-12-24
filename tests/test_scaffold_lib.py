@@ -53,7 +53,7 @@ class ScaffoldTest(unittest.TestCase):
         self.assertEqual((self.target / "greeting.txt").read_text(), "hello team ${{ github.token }}\n")
         self.assertEqual((self.target / ".agents/shared/rules.md").read_text(), "rules\n")
         self.assertTrue((self.target / ".alpha/shared").is_symlink())
-        self.assertEqual(self.lock()["adapters"], {"model": "alpha"})
+        self.assertEqual(self.lock()["adapters"], {"model": "alpha", "platform": "here"})
         self.assertEqual(self.lock()["version"], "1.0.0")
 
     def test_first_run_lists_required_secrets(self):
@@ -109,6 +109,14 @@ class ScaffoldTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("edited   greeting.txt", out)
         self.assertIn("missing  .ci/alpha.yml", out)
+
+    def test_when_block_follows_the_other_port(self):
+        self.run_cli("apply")
+        self.assertFalse((self.target / ".ci/alpha-job.yml").exists())
+        code, out = self.run_cli("apply", "--use", "platform=ci")
+        self.assertEqual(code, 0, out)
+        self.assertTrue((self.target / ".ci/alpha-job.yml").exists())
+        self.assertIn("variable ALPHA_REGION", out)
 
     def test_check_without_lock_is_bad_input(self):
         self.assertEqual(self.run_cli("check")[0], 2)

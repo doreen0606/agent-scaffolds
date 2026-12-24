@@ -147,9 +147,13 @@ def check_ports(plugin: Plugin, report: Report) -> list[tuple[str, str, str]]:
         for key in ("summary", "choose_when"):
             if not meta.get(key) or PLACEHOLDERS.search(meta.get(key, "")):
                 report.error(where, f"adapter.json needs a real '{key}' (it feeds the decision path)")
-        for src in meta.get("files", {}):
-            if not (meta_path.parent / src).exists():
-                report.error(where, f"adapter.json names missing file '{src}'")
+        for condition, spec in [("", meta), *meta.get("when", {}).items()]:
+            port_name, sep, other = condition.partition("=")
+            if condition and (not sep or port_name not in ports or port_name == port):
+                report.error(where, f"when '{condition}' must be OTHER_PORT=ADAPTER_ID")
+            for src in spec.get("files", {}):
+                if not (meta_path.parent / src).exists():
+                    report.error(where, f"adapter.json names missing file '{src}'")
         adapters.append((port, adapter_id, meta.get("status", "")))
     for port in ports:
         ids = [a for p, a, _ in adapters if p == port]
