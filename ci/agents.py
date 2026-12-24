@@ -24,12 +24,13 @@ class ClaudeRunner:
 
     binary = "claude"
     skills_dir = Path(".claude") / "skills"
-    # Shell commands that cannot run arbitrary code. python3/node are allowed only for the
-    # skill's own scripts. This is a permission boundary, not a sandbox (docs/eval-guide.md).
+    # Shell commands that cannot run arbitrary code. python3 is allowed only for the skill's own
+    # scripts. This is a permission boundary, not a sandbox (docs/eval-guide.md).
+    # Use the `prefix *` form: a `prefix:*` rule whose prefix ends in "/" matches nothing.
     allowed_tools = (
         "Read Write Edit Glob Grep "
-        "Bash(ls:*) Bash(mkdir:*) Bash(openssl rand:*) Bash(git diff:*) Bash(git log:*) "
-        "Bash(python3 .claude/skills/:*) Bash(python3 scripts/:*)"
+        "Bash(ls *) Bash(mkdir *) Bash(openssl rand *) Bash(git diff *) Bash(git log *) "
+        "Bash(python3 .claude/skills/*)"
     )
 
     def run(self, workdir: Path, query: str, *, with_skill: bool, model: str, bare: bool) -> str:
