@@ -158,6 +158,14 @@ class WorkflowTest(unittest.TestCase):
     def test_shared_steps_are_identical(self):
         self.assertEqual(self.without_model_step("claude"), self.without_model_step("codex"))
 
+    def test_review_job_restores_every_path_the_model_reads_rules_from(self):
+        for model, path in self.FILES.items():
+            loop = re.search(r"^          for path in (.*); do$", path.read_text(), re.M)
+            self.assertIsNotNone(loop, model)
+            restored = set(loop.group(1).split())
+            self.assertLessEqual({".agents/skills/reviewing-pull-requests", ".claude/skills/reviewing-pull-requests",
+                                  ".agents/ai-review", "AGENTS.md", "CLAUDE.md"}, restored, model)
+
     def test_model_job_skips_drafts_and_forks(self):
         for model, path in self.FILES.items():
             condition = re.search(r"^  review:\n(?:    #.*\n)*    if: (.*)$", path.read_text(), re.M)

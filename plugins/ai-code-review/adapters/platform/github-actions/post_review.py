@@ -90,7 +90,7 @@ def build_payload(review: dict, lines: dict[str, set[int]], commit: str, validat
             elsewhere.append(item)
     body = validator.to_markdown(review).rstrip()
     if elsewhere:
-        body += "\n\n" + f"{len(elsewhere)} finding(s) point at lines this pull request did not change, so they appear only above."
+        body += "\n\n" + f"{len(elsewhere)} finding(s) point at lines this pull request did not change, so they have no inline comment and appear only in the list above."
     return {"commit_id": commit, "event": "COMMENT", "body": neutralise(f"{body}\n\n{FOOTER}"), "comments": inline}
 
 
