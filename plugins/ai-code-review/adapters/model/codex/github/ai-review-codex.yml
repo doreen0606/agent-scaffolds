@@ -59,7 +59,6 @@ jobs:
           mkdir review-output
       # Runs only the base branch's collector: a later step of this job holds the model's secret.
       - name: Collect the open findings of earlier reviews
-        if: (vars.AI_REVIEW_RESOLVE_FIXED || '{{scaffold.resolve_fixed}}') == 'true'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GITHUB_TOKEN: ${{ github.token }}
@@ -68,7 +67,7 @@ jobs:
         run: |
           if git cat-file -e "$BASE_SHA:.github/ai-review/collect_earlier.py" 2>/dev/null; then
             python3 .github/ai-review/collect_earlier.py --repo "$REPO" --pr "$PR" --out review-input/earlier.json \
-              || echo "::warning::Earlier findings could not be read, so none are resolved in this run."
+              || echo "::warning::Earlier findings could not be read, so this run resolves none and may repeat open ones."
           else
             echo "::notice::The base branch has no collector yet, so earlier findings are not checked."
           fi

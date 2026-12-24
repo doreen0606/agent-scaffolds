@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- With `resolve_fixed` off, open findings that have an inline comment are still not repeated on later pushes.
+
 ## 0.2.1
 
 - The diff uses the base branch's `.gitattributes`, so a pull request cannot hide its changes from the review.

@@ -176,8 +176,8 @@ gh variable set AI_REVIEW_CLAUDE_EFFORT --body medium
 
 On each later push, the review replies to each of its own open threads that the push fixed, for
 example `已在 <commit> 修正。` with `修正方式：…` when the fix differs from the suggestion, then
-resolves the thread. Open findings that have an inline comment are not posted again. To turn this
-off without editing files:
+resolves the thread. Open findings that have an inline comment are not posted again. To leave
+fixed threads for people to close, which does not change this, set:
 
 ```bash
 gh variable set AI_REVIEW_RESOLVE_FIXED --body false

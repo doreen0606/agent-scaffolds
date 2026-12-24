@@ -11,7 +11,7 @@
   "requires": {},
   "vars": {
     "resolve_fixed": {
-      "description": "true to reply to and resolve the review's own threads once a later push fixes them; the repository variable AI_REVIEW_RESOLVE_FIXED overrides it",
+      "description": "true to reply to and resolve the review's own threads once a later push fixes them, false to leave them for people to close; open findings are not repeated either way; the repository variable AI_REVIEW_RESOLVE_FIXED overrides it",
       "default": "true"
     }
   }
