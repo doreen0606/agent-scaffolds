@@ -99,8 +99,11 @@ class NewPluginTest(unittest.TestCase):
     def test_new_plugin_fails_until_filled_in(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for part in ("lib", "templates", "scripts", "ci", ".claude-plugin"):
+            for part in ("lib", "templates", "scripts", "ci"):
                 shutil.copytree(REPO / part, root / part)
+            (root / ".claude-plugin").mkdir()
+            (root / ".claude-plugin" / "marketplace.json").write_text(
+                json.dumps({"name": "agent-scaffolds", "owner": {"name": "example"}, "plugins": []}))
             created = subprocess.run([sys.executable, str(root / "scripts" / "new_plugin.py"), "release-notes"],
                                      capture_output=True, text=True)
             self.assertEqual(created.returncode, 0, created.stderr)
