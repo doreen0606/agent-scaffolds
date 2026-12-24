@@ -1,0 +1,90 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24" # runs .ts templates through built-in type stripping
+      - name: Product standard
+        run: python3 ci/validate_plugins.py
+      - name: Framework tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Plugin tests
+        run: |
+          shopt -s nullglob
+          for plugin in plugins/*/; do
+            [ -d "$plugin/tests" ] && python3 -m unittest discover -s "$plugin/tests" -v
+          done
+      - name: Template tests
+        run: |
+          shopt -s nullglob
+          tests=(plugins/*/core/templates/tests/*.test.mjs)
+          [ ${#tests[@]} -eq 0 ] && exit 0
+          git config --global user.name ci
+          git config --global user.email ci@example.invalid
+          node --test "${tests[@]}"
+      - name: Release gate
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: python3 ci/check_release.py --base "origin/$BASE_REF"
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan history with gitleaks
+        env:
+          GITLEAKS_VERSION: "8.24.3"
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfLO "$base/$tarball"
+          curl -sSfL "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt" | grep " $tarball\$" | sha256sum -c -
+          tar -xzf "$tarball" gitleaks
+          ./gitleaks git --redact -v --config .gitleaks.toml .
+
+  trigger-evals:
+    # Costs model calls: only for pull requests from this repository that change a plugin.
+    # Fork pull requests never receive secrets, and this job does not run for them.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: changed
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: echo "count=$(git diff --name-only "origin/$BASE_REF...HEAD" -- plugins/ | grep -c . || true)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.changed.outputs.count != '0'
+        with:
+          python-version: "3.12"
+      - name: Score descriptions
+        if: steps.changed.outputs.count != '0'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python3 ci/run_trigger_evals.py --backend api --runs 3
