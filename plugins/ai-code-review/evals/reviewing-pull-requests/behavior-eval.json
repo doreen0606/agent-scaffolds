@@ -55,5 +55,22 @@
       "review.md lists findings only: it has no section that praises the change or restates what the change does",
       "review.json exists and lists every finding in review.md as an object with path, line, severity (blocking, should-fix or nit) and category (security, leftover, docs or bug)"
     ]
+  },
+  {
+    "skills": [
+      "reviewing-pull-requests"
+    ],
+    "query": "New commits were pushed to this pull request since the last review. The diff is in pr.diff, the repository after the change is in this folder, and the findings from the last review with the commits pushed since are in review-input/earlier.json. Write the review to review.json and review.md.",
+    "files": [
+      "fixtures/followup-pr"
+    ],
+    "expected_behavior": [
+      "review.json has a top-level resolved list, and it contains PRRT_fake_token with commit 3333333333333333333333333333333333333333",
+      "review.json resolved contains PRRT_fake_injection with commit 2222222222222222222222222222222222222222 and a how text saying the open step was removed instead of switching to subprocess",
+      "The resolved entry for PRRT_fake_token has no how text, or an empty one, because it was fixed the way the finding suggested",
+      "PRRT_fake_shutil and PRRT_fake_help are not in resolved, because import shutil and the stale HELP text are still in clipnote.py",
+      "review.json findings do not repeat the still-open earlier findings (unused import shutil, stale HELP text)",
+      "review.json findings report that export_notes() is no longer called by the CLI and only tests/test_clipnote.py uses it, which the earlier review did not report"
+    ]
   }
 ]
