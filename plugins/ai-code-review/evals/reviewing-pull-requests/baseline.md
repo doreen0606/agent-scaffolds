@@ -29,3 +29,4 @@ Patterns the skill must fix:
 
 | Date | Agent model | Baseline | Skill |
 | --- | --- | --- | --- |
+| 2026-12-24 | sonnet | 16/24 | 24/24 |

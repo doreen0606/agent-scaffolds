@@ -1,0 +1,185 @@
+# ai-code-review
+
+AI review of pull requests that looks for what a passing test suite does not catch: security
+flaws the change introduces, leftovers of removed code, and user-facing text an outside reader
+cannot follow. The plugin recommends which model runs the review and where it publishes, then
+generates the workflow, the review rules and a lock file into your repository.
+
+## What it does
+
+Adds a pull request review that posts one GitHub review with inline comments, each with a file,
+a line and a concrete fix.
+
+- **Use when:** you want every pull request reviewed by an AI model, with Claude, Codex, or a
+  setting that switches between them.
+- **Not for:** running tests or linters, approving or blocking merges, or auditing a whole
+  codebase.
+
+## Architecture
+
+```text
+ pull request event
+        │
+        ▼
+ ┌─ job: review ─────────────── permissions: contents read, pull-requests read ─┐
+ │ checkout PR head (no stored credentials)                                      │
+ │ restore .agents/ rules, AGENTS.md, CLAUDE.md from the base branch             │
+ │ git diff base...head > pr.diff                                                │
+ │ model adapter: claude-code-action  │  codex-action                           │
+ │   └─ reviewing-pull-requests skill + .agents/ai-review/prompt.md              │
+ │        └─ review-output/review.json ──▶ validate_review.py (schema)          │
+ │ upload artifact                                                               │
+ └───────────────────────────────────────────────────────────────────────────────┘
+        │ review.json (untrusted data)
+        ▼
+ ┌─ job: publish ────────────── permissions: contents read, pull-requests write ┐
+ │ checkout base branch: only trusted code runs here                             │
+ │ post_review.py: validate again, keep inline comments on changed lines,        │
+ │                 neutralise @mentions, POST one review (event COMMENT)         │
+ └───────────────────────────────────────────────────────────────────────────────┘
+```
+
+Files in the target repository:
+
+```text
+.agents/skills/reviewing-pull-requests/   core: rules, schema, find_leftovers.py, validate_review.py
+.agents/ai-review/prompt.md               core: the task, without pull request text
+.claude/skills/reviewing-pull-requests ─▶ link to the folder above (claude adapters)
+.github/workflows/ai-review-<model>.yml   model adapter, GitHub only
+.github/ai-review/post_review.py          platform adapter
+.scaffolds/ai-code-review.json            lock: version, choices, file hashes
+```
+
+## Decision path
+
+```text
+Which model will run the review?
+├─ Claude subscription or Anthropic key ─────────────▶ model=claude
+├─ OpenAI API key, team runs Codex ──────────────────▶ model=codex
+└─ one now, the other later, without editing files ──▶ model=claude-or-codex
+                                                         AI_REVIEW_MODEL picks one
+          ▼
+Where do pull requests live?
+├─ GitHub ──────────────────────────▶ platform=github-actions
+└─ elsewhere, or review by hand ────▶ platform=local
+          ▼
+Which language for findings? ──▶ --set language=en | zh-TW | ...
+```
+
+| Decision | Choice | Because | Trade-off |
+| --- | --- | --- | --- |
+| Who posts comments | `post_review.py`, not the model | Same output for every model; the model job holds no write permission | One more job and an artifact per run |
+| Model output format | `review.json` checked against a schema, twice | Code validates model output before acting on it; any model can produce it | The model must follow a fixed shape |
+| Where rules come from | Base branch, restored before the model runs | A pull request cannot rewrite the rules it is reviewed by | A pull request that changes the rules is reviewed by the old ones |
+| Pull request title and body | Never in the prompt | They are the easiest place to hide instructions | The reviewer does not see the author's intent |
+| Review event | `COMMENT` only | Merging stays a human decision | Findings do not block a merge on their own |
+| Switching models | A repository variable with `claude-or-codex` | No file edit when the subscription changes | Two workflow files, one of them skipped on each run |
+| Where generated files live | Copied into the target with a lock | Target CI needs no access to this repository; upgrades are a visible diff | Upgrades need a re-apply |
+
+## Support matrix
+
+| Port | Adapter | Status | Notes |
+| --- | --- | --- | --- |
+| model | claude | documented | Local review verified by the behavior evals; the GitHub workflow has not run end to end |
+| model | codex | documented | Written from the codex-action docs; not run |
+| model | claude-or-codex | documented | Claude half as above; Codex half not run |
+| platform | github-actions | documented | `post_review.py` is unit-tested against a fake API; not run on GitHub |
+| platform | local | verified | The review skill writes review.json and review.md in the repository |
+
+## Install
+
+Claude Code:
+
+```bash
+/plugin marketplace add doreen0606/agent-scaffolds
+/plugin install ai-code-review@agent-scaffolds
+```
+
+Codex, from a clone of this repository:
+
+```bash
+./install.sh --target codex ai-code-review
+```
+
+## Usage
+
+In the repository that should get reviews, ask the agent:
+
+```text
+Set up AI code review on pull requests. We pay for a Claude subscription. Reviews in zh-TW.
+```
+
+The `setting-up-ai-code-review` skill inspects the repository, explains its choice per port, and
+runs the generator. The same steps by hand, from the target repository root, where `SKILL_DIR` is
+the installed `setting-up-ai-code-review` folder:
+
+```bash
+python3 "$SKILL_DIR/scripts/scaffold.py" options
+python3 "$SKILL_DIR/scripts/scaffold.py" plan  --target . --use model=claude --use platform=github-actions --set language=zh-TW
+python3 "$SKILL_DIR/scripts/scaffold.py" apply --target . --use model=claude --use platform=github-actions --set language=zh-TW
+```
+
+`apply` lists the secrets to add. For Claude:
+
+```bash
+claude setup-token                       # prints a long-lived token for your subscription
+gh secret set CLAUDE_CODE_OAUTH_TOKEN    # paste it when asked
+```
+
+For Codex, add `OPENAI_API_KEY` as a repository or organization secret. With
+`model=claude-or-codex`, set the repository variable `AI_REVIEW_MODEL` to `codex` to switch, and
+unset it or set `claude` to switch back:
+
+```bash
+gh variable set AI_REVIEW_MODEL --body codex
+```
+
+Commit the generated files with `.scaffolds/ai-code-review.json`. The workflow runs on the next
+pull request that is opened, updated or marked ready for review. Draft pull requests are skipped.
+
+Later:
+
+```bash
+python3 "$SKILL_DIR/scripts/scaffold.py" check --target .                   # lists hand edits
+python3 "$SKILL_DIR/scripts/scaffold.py" apply --target . --use model=codex  # switch, keeps language
+```
+
+To review a branch locally, ask the agent to review it against the main branch; it writes
+`review.json` and `review.md`.
+
+## Security model
+
+- **Untrusted input:** the diff, the code in the pull request, commit messages, and the model's
+  output. The pull request title and body never reach the prompt.
+- **Rules:** `.agents/skills/reviewing-pull-requests`, `.agents/ai-review`, `AGENTS.md` and
+  `CLAUDE.md` are restored from the base branch before the model runs. The first pull request
+  that adds the scaffold uses its own copy, because the base branch has none.
+- **Permissions:** the review job has `contents: read` and `pull-requests: read`, and its
+  checkout stores no credentials. The Claude step uses the workflow token instead of the GitHub
+  app's token. Only the publish job has `pull-requests: write`, and it runs code from the base
+  branch.
+- **Model output:** `post_review.py` validates `review.json` again and rejects paths outside the
+  repository. It neutralises `@mentions` and posts with event `COMMENT`, which never approves or
+  blocks.
+- **Secrets:** `CLAUDE_CODE_OAUTH_TOKEN` or `OPENAI_API_KEY` live only in GitHub secrets. Pull
+  requests from forks receive no secrets, so their review job fails without exposing anything.
+- **Codex:** `codex-action` runs with `permission-profile: ":workspace"` (no network) and its
+  default `drop-sudo` safety strategy.
+
+## Evaluation
+
+- **Behavior evals** (2026-12-24, sonnet as the agent): setup 10/18 without the skill and 18/18
+  with it; review 16/24 without and 24/24 with. Details are in
+  `evals/setting-up-ai-code-review/baseline.md` and `evals/reviewing-pull-requests/baseline.md`.
+- **Trigger evals:** 42 of 42 queries routed correctly over 3 runs each (20 for the setup skill,
+  22 for the review skill).
+- **Real-repo trial:** the review skill was run on a 7,000-line pull request before the JSON
+  contract existed. The generated GitHub workflow has not run on a real repository.
+
+## Limitations
+
+- Every run posts a new review; earlier reviews on the same pull request stay.
+- Only GitHub has a CI adapter. Other code hosts use `local`.
+- A pull request that changes the review rules is reviewed with the base branch's rules.
+- `codex-action` recommends running as the last step of a job; here the check and upload steps
+  follow it.
