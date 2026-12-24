@@ -1,0 +1,24 @@
+{
+  "name": "cloudflare-self-hosting",
+  "ports": {
+    "updates": "how copies made with the Deploy button receive the author's later versions",
+    "provisioning": "what creates resources and keys that Deploy to Cloudflare only makes on first deploy"
+  },
+  "defaults": {
+    "updates": "github-actions",
+    "provisioning": "deploy-script"
+  },
+  "core": {
+    "files": {
+      "core/templates/src": "src",
+      "core/templates/tests/security.test.mjs": "tests/security.test.mjs",
+      "core/templates/dev.vars.example": ".dev.vars.example",
+      "core/templates/THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"
+    }
+  },
+  "vars": {
+    "app_name": {
+      "description": "the Worker name in wrangler.toml, lowercase with hyphens"
+    }
+  }
+}

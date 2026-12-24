@@ -1,0 +1,42 @@
+# Install in the DEPLOYED repo at .github/workflows/sync-upstream.yml (one-time, by the deployer).
+# Deploy to Cloudflare does not copy .github/workflows, so this file ships under deploy/github/.
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: "15 20 * * *" # UTC; pick an off-peak hour for your users
+  workflow_dispatch:
+
+permissions:
+  contents: write # push the sync commit; nothing else
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # The upstream repo must not sync with itself; only deployer copies run this.
+    if: github.repository != '{{scaffold.upstream_repo}}'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0 # merge-base and trailer lookup need full history
+
+      - name: Sync upstream main safely
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "upstream-sync-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          updater="scripts/sync-upstream.mjs"
+          if [ ! -f "$updater" ]; then
+            # Old deployments predate the updater: fetch it into the runner temp dir only.
+            updater="$RUNNER_TEMP/sync-upstream.mjs"
+            curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+              "https://raw.githubusercontent.com/{{scaffold.upstream_repo}}/main/scripts/sync-upstream.mjs" \
+              --output "$updater"
+          fi
+          node "$updater"

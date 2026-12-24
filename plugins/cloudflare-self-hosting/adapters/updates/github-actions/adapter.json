@@ -1,0 +1,21 @@
+{
+  "status": "documented",
+  "summary": "a scheduled workflow in each deployed copy merges upstream changes three-way and pushes one commit, stopping on conflicts",
+  "choose_when": "deployed copies live on GitHub, which is what the Deploy button creates by default",
+  "files": {
+    "templates/scripts/sync-upstream.mjs": "scripts/sync-upstream.mjs",
+    "templates/tests/sync-upstream.test.mjs": "tests/sync-upstream.test.mjs",
+    "templates/github/sync-upstream.yml": "deploy/github/sync-upstream.yml"
+  },
+  "vars": {
+    "upstream_repo": {
+      "description": "the author's repository as OWNER/NAME, which deployed copies pull from; while it is OWNER/REPO the sync script refuses to run",
+      "default": "OWNER/REPO"
+    }
+  },
+  "requires": {
+    "steps for each deployer": [
+      "copy deploy/github/sync-upstream.yml to .github/workflows/ once, because Deploy to Cloudflare does not copy workflows"
+    ]
+  }
+}

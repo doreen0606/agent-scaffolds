@@ -1,0 +1,6 @@
+{
+  "status": "verified",
+  "summary": "no update path; deployed copies stay on the version they deployed",
+  "choose_when": "the app is a one-off template that deployers are expected to own and change",
+  "files": {}
+}
