@@ -115,19 +115,22 @@ def build_payload(review: dict, lines: dict[str, set[int]], commit: str, validat
             body = body.replace(validator.NO_FINDINGS, "No new blocking findings.", 1)
         body = f"{open_section(open_threads)}\n\n{body}"
     if elsewhere:
-        body += "\n\n" + f"{len(elsewhere)} finding(s) point at lines this pull request did not change, so they have no inline comment and appear only in the list above."
+        body += "\n\n" + f"{len(elsewhere)} finding(s) have no inline comment and appear only in the list above."
     return {"commit_id": commit, "event": "COMMENT", "body": neutralise(f"{body}\n\n{FOOTER}"), "comments": inline}
 
 
-def post(repo: str, pr: int, token: str, payload: dict) -> None:
+def post(repo: str, pr: int, token: str, payload: dict, summary_only: dict) -> int:
+    """Post the review and return how many inline comments it has."""
     try:
         request("POST", f"/repos/{repo}/pulls/{pr}/reviews", token, payload)
+        return len(payload["comments"])
     except urllib.error.HTTPError as exc:
         if exc.code != 422 or not payload["comments"]:
             raise
         # GitHub rejects the whole review if one inline position is stale; keep the summary.
         print("GitHub refused an inline position; posting the summary only", file=sys.stderr)
-        request("POST", f"/repos/{repo}/pulls/{pr}/reviews", token, {**payload, "comments": []})
+        request("POST", f"/repos/{repo}/pulls/{pr}/reviews", token, summary_only)
+        return 0
 
 
 def resolve_plan(resolved: list[dict], threads: list[dict], commits: list[dict],
@@ -207,8 +210,9 @@ def main(argv: list[str]) -> int:
         if args.dry_run:
             print(json.dumps(payload, indent=2, ensure_ascii=False))
         else:
-            post(args.repo, args.pr, token, payload)
-            print(f"posted {len(payload['comments'])} inline comment(s) and the summary to #{args.pr}")
+            summary_only = build_payload(review, {}, args.commit, validator, open_threads)
+            inline = post(args.repo, args.pr, token, payload, summary_only)
+            print(f"posted {inline} inline comment(s) and the summary to #{args.pr}")
         blocking = sum(map(is_blocking, open_threads))
         if blocking:
             print(f"::warning::{blocking} blocking finding(s) of earlier reviews are still open.")

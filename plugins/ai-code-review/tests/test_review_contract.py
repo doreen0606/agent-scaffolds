@@ -94,7 +94,7 @@ class PublisherTest(unittest.TestCase):
         self.assertEqual(payload["commit_id"], "abc123")
         self.assertEqual([(c["path"], c["line"], c["side"]) for c in payload["comments"]], [("app.py", 2, "RIGHT")])
         self.assertIn("`other.py:9`", payload["body"])
-        self.assertIn("1 finding(s) point at lines", payload["body"])
+        self.assertIn("1 finding(s) have no inline comment", payload["body"])
 
     def test_mentions_are_neutralised(self):
         review = {"findings": [finding(problem="Ping @octocat and @org/team now.")]}
@@ -123,10 +123,13 @@ class PublisherTest(unittest.TestCase):
             calls.append(body)
             if len(calls) == 1:
                 raise urllib.error.HTTPError(path, 422, "Unprocessable", {}, io.BytesIO(b"{}"))
-        payload = {"body": "b", "comments": [{"path": "a", "line": 1}], "event": "COMMENT", "commit_id": "c"}
+        review = {"findings": [finding(line=2)]}
+        payload = post_review.build_payload(review, {"app.py": {2}}, "c", validate_review)
+        summary = post_review.build_payload(review, {}, "c", validate_review)
         with mock.patch.object(post_review, "request", side_effect=fake), contextlib.redirect_stderr(io.StringIO()):
-            post_review.post("o/r", 1, "t", payload)
+            self.assertEqual(post_review.post("o/r", 1, "t", payload, summary), 0)
         self.assertEqual(calls[1]["comments"], [])
+        self.assertIn("1 finding(s) have no inline comment", calls[1]["body"])
 
     def test_posts_one_review_end_to_end(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4
+
+- When GitHub refuses an inline position, the review summary says that its findings have no inline comment.
+
 ## 0.2.3
 
 - The publish job has `contents: write`, which GitHub requires to resolve a review thread.
