@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+
+- The publish job has `contents: write`, which GitHub requires to resolve a review thread.
+- A thread that cannot be resolved gives a warning instead of failing the job, and gets no reply.
+- The posted review lists earlier findings that are still open, and the run warns while one of them is blocking.
+
 ## 0.2.2
 
 - With `resolve_fixed` off, open findings that have an inline comment are still not repeated on later pushes.

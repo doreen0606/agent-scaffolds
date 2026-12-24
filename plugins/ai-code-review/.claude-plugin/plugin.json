@@ -1,6 +1,6 @@
 {
   "name": "ai-code-review",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "AI review of pull requests for security, leftovers and user-facing text, with the model (Claude, Codex) and the platform (GitHub Actions, local) as swappable adapters.",
   "license": "MIT",
   "repository": "https://github.com/doreen0606/agent-scaffolds"

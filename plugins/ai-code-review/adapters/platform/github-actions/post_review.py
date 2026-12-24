@@ -4,13 +4,15 @@
   GITHUB_TOKEN=... python3 .github/ai-review/post_review.py --repo OWNER/NAME --pr N \
       --commit HEAD_SHA review-output/review.json [--resolve] [--language zh-TW] [--dry-run]
 
-Runs in the job that holds pull-requests: write, from the base branch's copy of this file.
+Runs in the job that holds the write permissions, from the base branch's copy of this file.
 review.json is model output about untrusted code, so it is validated again here; findings on
 lines the pull request did not change go into the review body instead of inline; @mentions are
 neutralised. The review is posted as COMMENT: it never approves or requests changes.
-With --resolve, each earlier finding the review lists as fixed gets a reply naming the commit
-(and how, when the fix differs from the suggestion), then its thread is resolved. Only open
-threads this publisher posted are touched, and only for commits of this pull request.
+Earlier findings that are still open are listed in the review body.
+With --resolve, the thread of each earlier finding the review lists as fixed is resolved and gets
+a reply naming the commit (and how, when the fix differs from the suggestion). Only open threads
+this publisher posted are touched, and only for commits of this pull request. A thread GitHub
+refuses to resolve (that needs contents: write) gets a warning and no reply.
 Standard library only. Exit 0 = posted (or printed), 1 = invalid review, 2 = API or input error.
 """
 from __future__ import annotations
@@ -34,10 +36,15 @@ REPLY = {
     "zh-TW": ("已在 {commit} 修正。", "修正方式：{how}"),
 }
 RESOLVE_MUTATION = """
-mutation($thread: ID!, $body: String!) {
-  addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $thread, body: $body}) { comment { id } }
+mutation($thread: ID!) {
   resolveReviewThread(input: {threadId: $thread}) { thread { isResolved } }
 }"""
+REPLY_MUTATION = """
+mutation($thread: ID!, $body: String!) {
+  addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $thread, body: $body}) { comment { id } }
+}"""
+API_ERRORS = (urllib.error.URLError, TimeoutError, RuntimeError, KeyError)
+BLOCKING_LABEL = "**blocking**"
 
 
 def load_validator(skill_dir: Path):
@@ -73,7 +80,26 @@ def pr_files(repo: str, pr: int, token: str) -> list[dict]:
         page += 1
 
 
-def build_payload(review: dict, lines: dict[str, set[int]], commit: str, validator) -> dict:
+def still_open(threads: list[dict], review: dict) -> list[dict]:
+    """This publisher's open threads, without those the review lists as fixed."""
+    fixed = {item["id"] for item in review.get("resolved", [])}
+    return [t for t in github_api.own_open_threads(threads) if t["id"] not in fixed]
+
+
+def is_blocking(thread: dict) -> bool:
+    return thread["comments"]["nodes"][0]["body"].startswith(BLOCKING_LABEL)
+
+
+def open_section(threads: list[dict]) -> str:
+    blocking = sum(map(is_blocking, threads))
+    count = f"{len(threads)} earlier finding(s) still open" + (f", {blocking} of them blocking" if blocking else "")
+    rows = [f"- `{t['path']}:{t.get('line') or t.get('originalLine')}`" + (f" {BLOCKING_LABEL}" if is_blocking(t) else "")
+            for t in threads]
+    return "\n".join([f"{count}. Each has its own thread:", *rows])
+
+
+def build_payload(review: dict, lines: dict[str, set[int]], commit: str, validator,
+                  open_threads: list[dict] | None = None) -> dict:
     inline, elsewhere = [], []
     for item in review["findings"]:
         if item["line"] in lines.get(item["path"], set()):
@@ -84,6 +110,10 @@ def build_payload(review: dict, lines: dict[str, set[int]], commit: str, validat
         else:
             elsewhere.append(item)
     body = validator.to_markdown(review).rstrip()
+    if open_threads:
+        if not any(f["severity"] == "blocking" for f in review["findings"]):
+            body = body.replace(validator.NO_FINDINGS, "No new blocking findings.", 1)
+        body = f"{open_section(open_threads)}\n\n{body}"
     if elsewhere:
         body += "\n\n" + f"{len(elsewhere)} finding(s) point at lines this pull request did not change, so they have no inline comment and appear only in the list above."
     return {"commit_id": commit, "event": "COMMENT", "body": neutralise(f"{body}\n\n{FOOTER}"), "comments": inline}
@@ -121,19 +151,26 @@ def resolve_plan(resolved: list[dict], threads: list[dict], commits: list[dict],
     return plan, skipped
 
 
-def resolve_fixed(repo: str, pr: int, token: str, review: dict, language: str, dry_run: bool) -> int:
+def resolve_fixed(repo: str, pr: int, token: str, review: dict, threads: list[dict],
+                  language: str, dry_run: bool) -> int:
     if not review.get("resolved"):
         return 0
-    plan, skipped = resolve_plan(review["resolved"], github_api.review_threads(repo, pr, token),
-                                 github_api.pr_commits(repo, pr, token), language)
+    plan, skipped = resolve_plan(review["resolved"], threads, github_api.pr_commits(repo, pr, token), language)
+    count = 0
     for reason in skipped:
         print(f"not resolved: {reason}", file=sys.stderr)
     for thread, body in plan:
         if dry_run:
             print(json.dumps({"resolve": thread, "reply": body}, ensure_ascii=False))
-        else:
-            github_api.graphql(RESOLVE_MUTATION, {"thread": thread, "body": body}, token)
-    return len(plan)
+            continue
+        try:
+            # Resolve first: a reply on a thread that stays open would be repeated on every push.
+            github_api.graphql(RESOLVE_MUTATION, {"thread": thread}, token)
+            count += 1
+            github_api.graphql(REPLY_MUTATION, {"thread": thread, "body": body}, token)
+        except API_ERRORS as exc:
+            print(f"::warning::A fixed finding could not be resolved or answered: {exc}")
+    return count
 
 
 def main(argv: list[str]) -> int:
@@ -163,16 +200,22 @@ def main(argv: list[str]) -> int:
         print("review.json is invalid; nothing posted:\n  - " + "\n  - ".join(found), file=sys.stderr)
         return 1
     try:
-        payload = build_payload(review, commentable_lines(pr_files(args.repo, args.pr, token)), args.commit, validator)
+        threads = github_api.review_threads(args.repo, args.pr, token)
+        open_threads = still_open(threads, review)
+        lines = commentable_lines(pr_files(args.repo, args.pr, token))
+        payload = build_payload(review, lines, args.commit, validator, open_threads)
         if args.dry_run:
             print(json.dumps(payload, indent=2, ensure_ascii=False))
         else:
             post(args.repo, args.pr, token, payload)
             print(f"posted {len(payload['comments'])} inline comment(s) and the summary to #{args.pr}")
+        blocking = sum(map(is_blocking, open_threads))
+        if blocking:
+            print(f"::warning::{blocking} blocking finding(s) of earlier reviews are still open.")
         if args.resolve:
-            count = resolve_fixed(args.repo, args.pr, token, review, args.language, args.dry_run)
+            count = resolve_fixed(args.repo, args.pr, token, review, threads, args.language, args.dry_run)
             print(f"resolved {count} earlier finding(s)")
-    except (urllib.error.URLError, TimeoutError, RuntimeError, KeyError) as exc:
+    except API_ERRORS as exc:
         print(f"error: GitHub API: {exc}", file=sys.stderr)
         return 2
     return 0

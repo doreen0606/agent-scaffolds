@@ -130,7 +130,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: read
+      # GitHub lets a token resolve a review thread only with contents: write. This job runs no
+      # model and only base-branch code, and its checkout stores no credentials.
+      contents: write
       pull-requests: write
     steps:
       # Code from the base branch posts the review; nothing from the pull request runs here.

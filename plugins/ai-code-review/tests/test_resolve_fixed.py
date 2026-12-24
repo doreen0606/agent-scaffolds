@@ -98,14 +98,48 @@ class ResolvePlanTest(unittest.TestCase):
                            "problem": "p", "fix": "f"}]}, {"app.py": {2}}, SHA_B, validate_review)
         self.assertTrue(payload["comments"][0]["body"].endswith(github_api.MARKER))
 
-    def test_resolve_sends_one_mutation_per_fixed_finding(self):
+    def resolve(self, graphql_effect=None) -> tuple[int, list, str]:
         review = {"findings": [], "resolved": [{"id": "t1", "commit": SHA_B}]}
-        with mock.patch.object(github_api, "review_threads", return_value=[thread("t1")]), \
-                mock.patch.object(github_api, "pr_commits", return_value=self.commits), \
-                mock.patch.object(github_api, "graphql") as graphql:
-            self.assertEqual(post_review.resolve_fixed("o/r", 1, "t", review, "en", dry_run=False), 1)
-        variables = graphql.call_args.args[1]
-        self.assertEqual(variables, {"thread": "t1", "body": f"Fixed in {SHA_B}."})
+        out = io.StringIO()
+        with mock.patch.object(github_api, "pr_commits", return_value=self.commits), \
+                mock.patch.object(github_api, "graphql", side_effect=graphql_effect) as graphql, \
+                contextlib.redirect_stdout(out):
+            count = post_review.resolve_fixed("o/r", 1, "t", review, [thread("t1")], "en", dry_run=False)
+        return count, [(c.args[0], c.args[1]) for c in graphql.call_args_list], out.getvalue()
+
+    def test_resolves_first_and_then_replies(self):
+        count, calls, _ = self.resolve()
+        self.assertEqual(count, 1)
+        self.assertEqual(calls, [(post_review.RESOLVE_MUTATION, {"thread": "t1"}),
+                                 (post_review.REPLY_MUTATION, {"thread": "t1", "body": f"Fixed in {SHA_B}."})])
+
+    def test_a_thread_that_cannot_be_resolved_gets_no_reply_and_only_a_warning(self):
+        count, calls, out = self.resolve(RuntimeError("GitHub GraphQL: Resource not accessible by integration"))
+        self.assertEqual(count, 0)
+        self.assertEqual(len(calls), 1)
+        self.assertIn("::warning::", out)
+
+
+class StillOpenTest(unittest.TestCase):
+    def blocking(self, thread_id: str) -> dict:
+        found = thread(thread_id)
+        node = found["comments"]["nodes"][0]
+        return {**found, "comments": {"nodes": [{**node, "body": node["body"].replace("**nit**", "**blocking**")}]}}
+
+    def body(self, review: dict, threads: list[dict]) -> str:
+        return post_review.build_payload(review, {}, SHA_B, validate_review,
+                                         post_review.still_open(threads, review))["body"]
+
+    def test_open_earlier_findings_are_listed_without_the_fixed_ones(self):
+        review = {"findings": [], "resolved": [{"id": "t1", "commit": SHA_B}]}
+        text = self.body(review, [thread("t1"), self.blocking("t2"), thread("human", login="octocat")])
+        self.assertIn("1 earlier finding(s) still open, 1 of them blocking", text)
+        self.assertIn("- `app.py:5` **blocking**", text)
+        self.assertIn("No new blocking findings.", text)
+        self.assertNotIn("No blocking findings.", text)
+
+    def test_nothing_is_added_without_open_earlier_findings(self):
+        self.assertTrue(self.body({"findings": []}, []).startswith("No blocking findings."))
 
 
 if __name__ == "__main__":

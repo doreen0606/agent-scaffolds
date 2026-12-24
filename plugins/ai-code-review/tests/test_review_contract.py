@@ -139,6 +139,7 @@ class PublisherTest(unittest.TestCase):
                 sent.append((method, api_path, body))
                 return responses[method]
             with mock.patch.dict("os.environ", {"GITHUB_TOKEN": "fake-token"}), \
+                    mock.patch.object(post_review.github_api, "review_threads", return_value=[]), \
                     mock.patch.object(post_review, "request", side_effect=fake), contextlib.redirect_stdout(io.StringIO()):
                 code = post_review.main([str(path), "--repo", "o/r", "--pr", "7", "--commit", "abc", "--skill-dir", str(SKILL)])
             self.assertEqual(code, 0)
@@ -320,6 +321,7 @@ class WorkflowTest(unittest.TestCase):
                 review, publish = text.split("\n  publish:\n")
                 self.assertNotIn(": write", review)
                 self.assertIn("pull-requests: write", publish)
+                self.assertIn("contents: write", publish)  # GitHub needs it to resolve a thread
                 self.assertIn("ref: ${{ github.event.pull_request.base.sha }}", publish)
                 self.assertIn("persist-credentials: false", review)
                 self.assertNotIn("github.event.pull_request.title", text)

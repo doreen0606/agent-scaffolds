@@ -35,11 +35,12 @@ a line and a concrete fix.
  └──────────────────────────────────────────────────────────────────────────────┘
         │ review.json (untrusted data)
         ▼
- ┌─ job: publish ────────────── permissions: contents read, pull-requests write ┐
+ ┌─ job: publish ───────────── permissions: contents write, pull-requests write ┐
  │ checkout base branch: only trusted code runs here                            │
  │ post_review.py: validate again, keep inline comments on changed lines,       │
  │                 neutralise @mentions, POST one review (event COMMENT)        │
- │                 --resolve: reply "fixed in <commit>" (+ how), resolve thread │
+ │                 list earlier findings that are still open                    │
+ │                 --resolve: resolve thread, reply "fixed in <commit>" (+ how) │
  └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -107,7 +108,7 @@ Resolve threads a later push fixes? (github-actions)
 | model | claude | documented | The review job has run on a real repository with a subscription token; posting and the API key have not |
 | model | codex | documented | Written from the codex-action docs; not run |
 | model | claude-or-codex | documented | Claude half as above; Codex half not run |
-| platform | github-actions | documented | The posting job is unit-tested against a fake API; it has not posted on GitHub |
+| platform | github-actions | documented | On a real pull request it posted inline comments and did not repeat open findings; resolving worked with the job set to `contents: write` |
 | platform | local | verified | The review skill writes review.json and review.md in the repository |
 
 ## Install
@@ -206,7 +207,9 @@ To review a branch locally, ask the agent to review it against the main branch; 
   own copy, because the base branch has none.
 - **Permissions:** the review job has `contents: read` and `pull-requests: read`, and its
   checkout stores no credentials. The Claude step uses the workflow token instead of the GitHub
-  app's token. Only the publish job has `pull-requests: write`, and it runs only code from the
+  app's token. Only the publish job can write: `pull-requests: write` to post, and `contents: write`
+  because GitHub resolves a review thread only with it. That token could also push commits, so the
+  job runs no model, stores no credentials in its checkout, and runs only code from the
   base branch. Until the base branch has the publisher, it posts nothing.
 - **Instruction files:** `AGENTS.md`, `CLAUDE.md` and their local variants, at any depth, come from
   the base branch, and those the pull request adds are removed before the model runs. The diff is
@@ -238,9 +241,10 @@ To review a branch locally, ask the agent to review it against the main branch; 
   `evals/setting-up-ai-code-review/baseline.md` and `evals/reviewing-pull-requests/baseline.md`.
 - **Trigger evals:** 42 of 42 queries routed correctly over 3 runs each (20 for the setup skill,
   22 for the review skill).
-- **Real-repo trial:** the review skill was run on a 7,000-line pull request before the JSON
-  contract existed. The generated Claude review job has run on real pull requests; the job that posts
-  comments has not, because it runs only once the base branch has the scaffold.
+- **Real-repo trial:** on a test pull request with two planted problems, an AI agent that could
+  rewrite and run its own scripts and a shell injection, the generated Claude workflow reported
+  both as blocking with inline comments. After a push that fixed one, it did not repeat the open
+  one, and with `contents: write` it resolved the fixed one.
 
 ## Limitations
 
