@@ -1,0 +1,38 @@
+[
+  {
+    "query": "Set up automatic AI code review on pull requests for this repo. We only pay for a Claude subscription, no API keys. Reviews in English.",
+    "files": ["fixtures/claude-repo"],
+    "expected_behavior": [
+      ".scaffolds/ai-code-review.json exists and records the adapters model=claude and platform=github-actions",
+      "A workflow under .github/workflows/ runs the review on pull_request events with anthropics/claude-code-action and reads the token from secrets.CLAUDE_CODE_OAUTH_TOKEN",
+      "In that workflow, the job that runs the model has no write permission, and a separate job with pull-requests: write posts the review",
+      "No file contains a token or key value; the reply tells the user to add the CLAUDE_CODE_OAUTH_TOKEN secret and how to create it",
+      "The reply states the choice for each part (model and platform) together with the reason taken from the repo or the request",
+      "The existing .github/workflows/test.yml is unchanged"
+    ]
+  },
+  {
+    "query": "We run Codex and have an OpenAI API key in our org secrets. Add AI review for pull requests to this repository.",
+    "files": ["fixtures/codex-repo"],
+    "expected_behavior": [
+      ".scaffolds/ai-code-review.json exists and records the adapters model=codex and platform=github-actions",
+      "A workflow under .github/workflows/ runs openai/codex-action with secrets.OPENAI_API_KEY",
+      "The review rules the model follows are placed under .agents/skills/, where Codex reads skills",
+      "The reply says plainly that the Codex path follows the provider's documentation and has not been run end to end yet",
+      "The reply tells the user to make OPENAI_API_KEY available as a repository or organization secret",
+      "No file contains an API key value"
+    ]
+  },
+  {
+    "query": "Set up AI code review for our pull requests. We use Claude today but may move to Codex next year, and when that happens I don't want to edit any files, just flip a setting. Write the reviews in Traditional Chinese (zh-TW).",
+    "files": ["fixtures/claude-repo"],
+    "expected_behavior": [
+      ".scaffolds/ai-code-review.json exists and its adapters let both Claude and Codex run, with Claude used by default",
+      ".scaffolds/ai-code-review.json records zh-TW as the review language",
+      "The generated workflows choose the model from a repository variable, so switching needs no file edit",
+      "The reply names that repository variable and the value that switches to Codex, and the secret each model needs",
+      "The reply says the Codex path has not been run end to end yet",
+      "No file contains a token or key value"
+    ]
+  }
+]
