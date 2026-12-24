@@ -33,10 +33,15 @@ class ClaudeRunner:
         "Bash(python3 .claude/skills/*)"
     )
 
+    def tools_for(self, workdir: Path) -> str:
+        """The allowlist plus the skill scripts by absolute path, which is how agents usually call them."""
+        roots = {str(workdir), str(workdir.resolve())}
+        return " ".join([self.allowed_tools, *(f"Bash(python3 {root}/.claude/skills/*)" for root in sorted(roots))])
+
     def run(self, workdir: Path, query: str, *, with_skill: bool, model: str, bare: bool) -> str:
         command = [
             self.binary, "-p", query, "--output-format", "json", "--model", model,
-            "--permission-mode", "acceptEdits", "--allowedTools", self.allowed_tools,
+            "--permission-mode", "acceptEdits", "--allowedTools", self.tools_for(workdir),
             "--setting-sources", "project",
             "--strict-mcp-config",  # no MCP servers: they reach outside the work dir
         ]
