@@ -1,10 +1,14 @@
-# Eval fixtures and template tests contain obviously fake values on purpose.
+# Eval fixtures and template tests contain obviously fake values on purpose. Plugin tests that
+# plant a fake secret to check a detector use the value matched by `regexes` below.
 [extend]
 useDefault = true
 
 [allowlist]
-description = "intentional fake values in eval fixtures and template tests"
+description = "intentional fake values in eval fixtures, template tests and detector tests"
 paths = [
   '''plugins/[^/]+/evals/[^/]+/fixtures/''',
   '''plugins/[^/]+/(core|adapters/[^/]+/[^/]+)/templates/tests/''',
+]
+regexes = [
+  '''[A-Za-z]{3}123dEf456GhI789jKl012MnO345pQ''',
 ]
