@@ -92,7 +92,7 @@ Resolve threads a later push fixes? (github-actions)
 | Files per model | Only the chosen model's workflow; both with `claude-or-codex` | A repository holds nothing for a model it does not use | Adding the other model later is a re-apply |
 | Who posts comments | `post_review.py`, not the model | Same output for every model; the model job holds no write permission | One more job and an artifact per run |
 | Model output format | `review.json` checked against a schema, twice | Code validates model output before acting on it; any model can produce it | The model must follow a fixed shape |
-| Where rules come from | Base branch, restored before the model runs | A pull request cannot rewrite the rules it is reviewed by | A pull request that changes the rules is reviewed by the old ones |
+| Where rules come from | Base branch, restored before the model runs | A pull request that edits the rules is not reviewed by its own version of them | A pull request that changes the rules is reviewed by the old ones |
 | Pull request title and body | Never in the prompt | They are the easiest place to hide instructions | The reviewer does not see the author's intent |
 | Review event | `COMMENT` only | Merging stays a human decision | Findings do not block a merge on their own |
 | Switching models | A repository variable with `claude-or-codex` | No file edit when the subscription changes | Two workflow files, one of them skipped on each run |
@@ -176,8 +176,8 @@ gh variable set AI_REVIEW_CLAUDE_EFFORT --body medium
 
 On each later push, the review replies to each of its own open threads that the push fixed, for
 example `已在 <commit> 修正。` with `修正方式：…` when the fix differs from the suggestion, then
-resolves the thread. Findings still open are not posted again. To turn this off without editing
-files:
+resolves the thread. Open findings that have an inline comment are not posted again. To turn this
+off without editing files:
 
 ```bash
 gh variable set AI_REVIEW_RESOLVE_FIXED --body false
@@ -208,6 +208,9 @@ To review a branch locally, ask the agent to review it against the main branch; 
   checkout stores no credentials. The Claude step uses the workflow token instead of the GitHub
   app's token. Only the publish job has `pull-requests: write`, and it runs only code from the
   base branch. Until the base branch has the publisher, it posts nothing.
+- **Instruction files:** `AGENTS.md`, `CLAUDE.md` and their local variants, at any depth, come from
+  the base branch, and those the pull request adds are removed before the model runs. The diff is
+  made with the base branch's `.gitattributes`, so it shows every text change.
 - **Earlier findings:** `collect_earlier.py` runs only from the base branch, because a later step
   of the same job holds the model's secret. The publisher replies to and resolves only unresolved
   threads it posted itself, marked by a hidden comment from the workflow account, and only for
@@ -230,7 +233,8 @@ To review a branch locally, ask the agent to review it against the main branch; 
 ## Evaluation
 
 - **Behavior evals** (2026-12-24, sonnet as the agent): setup 12/25 without the skill and 25/25
-  with it, including a request that names no AI account; review 18/30 without and 30/30 with, including a later-push scenario that resolves fixed findings. Details are in
+  with it, including a request that names no AI account; review 23/37 without and 37/37 with, including a later push that resolves fixed findings and an
+  AI agent with too many permissions in CI. Repeated runs vary: the clean change passed 3 of 4. Details are in
   `evals/setting-up-ai-code-review/baseline.md` and `evals/reviewing-pull-requests/baseline.md`.
 - **Trigger evals:** 42 of 42 queries routed correctly over 3 runs each (20 for the setup skill,
   22 for the review skill).
@@ -240,7 +244,10 @@ To review a branch locally, ask the agent to review it against the main branch; 
 
 ## Limitations
 
-- Every run posts a new review; findings still open from earlier runs are not repeated in it.
+- Every run posts a new review. Open findings that have an inline comment are not repeated in it;
+  findings listed only in the review body can appear again on a later push.
+- A pull request that edits the generated workflow runs its own version of it. Review changes to
+  `.github/workflows/ai-review-*.yml` by hand.
 - Only GitHub has a CI adapter. Other code hosts use `local`.
 - A pull request that changes the review rules is reviewed with the base branch's rules.
 - The review of the pull request that adds the scaffold is not posted; it is in the run's summary

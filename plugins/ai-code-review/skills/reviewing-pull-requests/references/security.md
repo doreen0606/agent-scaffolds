@@ -56,7 +56,8 @@ Then check the grants together. Each of these is a finding although every rule l
 | A "read-only" command with free arguments: `git diff *`, `git log *`, `git show *` (`--output=FILE`), `find *` (`-exec`, `-delete`), `sort *` (`-o`) | It writes or runs, which opens the row above | The exact command, or the data prepared in an earlier step |
 | Reads anywhere plus a secret in the step, plus any output others can see | The secret ends up in the comment, artifact or log | Reads limited to the checkout; secrets kept out of subprocesses |
 | A later step runs or trusts files the agent could change | The agent's edits run with that step's permissions | A separate job that checks out trusted code and validates the output |
-| Paths the job treats as its own (output folder, rules, agent instructions) can come from the pull request | Planted files or links replace them | Delete or restore them from the base branch before the agent starts |
+| Paths the job treats as its own (output folder, rules, agent instruction files in any folder) can come from the pull request | Planted files or links replace them | Delete or restore them from the base branch before the agent starts |
+| The diff the agent reads is made with the pull request's `.gitattributes` | `*.py -diff` hides the changes | `git --attr-source=<base>` |
 | Permission checks skipped, or a shell allowed without limits | All of the above | An allowlist |
 
 Report one finding per agent step, at the line that grants the tools, and name the untrusted

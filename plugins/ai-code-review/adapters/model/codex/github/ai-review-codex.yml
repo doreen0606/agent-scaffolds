@@ -43,9 +43,19 @@ jobs:
               echo "::notice::$path is new in this pull request, so its own copy is used"
             fi
           done
+          # Agents also load instruction files from the folders they read. The diff still shows them.
+          git ls-files -z -- ':(glob)**/AGENTS.md' ':(glob)**/AGENTS.override.md' ':(glob)**/CLAUDE.md' \
+            ':(glob)**/CLAUDE.local.md' ':(glob)*/**/.claude/**' ':(glob)*/**/.agents/**' |
+            while IFS= read -r -d '' path; do
+              rm -rf -- "$path"
+              if git cat-file -e "$BASE_SHA:$path" 2>/dev/null; then
+                git checkout "$BASE_SHA" -- "$path"
+              fi
+            done
           # A pull request can bring its own files or links at these paths.
           rm -rf pr.diff review-input review-output
-          git diff "$BASE_SHA...HEAD" > pr.diff
+          # The base branch's .gitattributes: the pull request's could hide its changes from the diff.
+          git --attr-source="$BASE_SHA" diff "$BASE_SHA...HEAD" > pr.diff
           mkdir review-output
       # Runs only the base branch's collector: a later step of this job holds the model's secret.
       - name: Collect the open findings of earlier reviews

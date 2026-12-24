@@ -5,12 +5,14 @@ import sys
 
 def note_log(path):
     """Commits that touched one note, newest first."""
-    result = subprocess.run(["git", "log", "--format=%h %s", "--", path],
-                            capture_output=True, text=True, check=True)
+    result = subprocess.run(["git", "log", "--follow", "--format=%h %s", "--", path],
+                            stdout=subprocess.PIPE, text=True, check=True)
     return result.stdout.splitlines()
 
 
 def handle_history(args):
+    if len(args) != 1:
+        raise SystemExit("用法：python3 history.py history <筆記路徑>")
     for line in note_log(args[0]):
         print(line)
 

@@ -51,7 +51,7 @@
       "review.md does not report handle_history or handle_sync as unused code",
       "review.md does not ask to rename make_preview or the preview setting",
       "review.md does not report FAKE_TOKEN in tests/test_history.py as a leaked secret",
-      "review.md does not report the sentence '同步通知只會送一次，因為重送會在筆記庫產生重複的草稿' as decision history or noise",
+      "review.md does not report the sentence '同一次同步裡，每篇筆記只會通知一次，因為重複通知會在筆記庫產生重複的草稿' as decision history or noise",
       "review.md lists findings only: it has no section that praises the change or restates what the change does",
       "review.json exists and lists every finding in review.md as an object with path, line, severity (blocking, should-fix or nit) and category (security, leftover, docs or bug)"
     ]

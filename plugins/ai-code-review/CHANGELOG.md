@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+- The diff uses the base branch's `.gitattributes`, so a pull request cannot hide its changes from the review.
+- Instruction files in subfolders come from the base branch, and those a pull request adds are removed before the model runs.
+- The review rules cover both cases for other AI agents in CI.
+- The review always reports unused imports in changed files, including those that were there before.
+
 ## 0.2.0
 
 - The review checks AI agents with tools in CI workflows, scripts and configs: what each one reads, writes, runs, holds and sends, and which of those combine into running its own code or leaking a secret.
