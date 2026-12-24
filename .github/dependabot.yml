@@ -1,0 +1,10 @@
+# Keeps the pinned actions in this repository's workflows current. Dependabot does not read the
+# workflow templates under plugins/; update those with the same shas when it opens a pull request.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci

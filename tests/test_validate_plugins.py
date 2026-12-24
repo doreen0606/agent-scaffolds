@@ -12,7 +12,23 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ci"))
 from plugin_builder import NAME, REPO, build_repo  # noqa: E402
-from validate_plugins import validate  # noqa: E402
+from validate_plugins import unpinned_actions, validate  # noqa: E402
+
+SHA = "0123456789abcdef0123456789abcdef01234567"
+
+
+class PinnedActionsTest(unittest.TestCase):
+    def test_accepts_only_a_full_sha_with_a_release_comment(self):
+        text = "\n".join([
+            f"      - uses: actions/checkout@{SHA} # v5.1.0",
+            f"        uses: openai/codex-action@{SHA} # v1",
+            "      - uses: ./local-action",
+            "      - uses: actions/checkout@v5",
+            f"      - uses: actions/checkout@{SHA[:7]} # v5",
+            f"      - uses: actions/checkout@{SHA}",
+        ])
+        self.assertEqual(unpinned_actions(text), ["actions/checkout@v5", f"actions/checkout@{SHA[:7]}",
+                                                  f"actions/checkout@{SHA}"])
 
 
 class ValidatorTest(unittest.TestCase):
@@ -35,6 +51,20 @@ class ValidatorTest(unittest.TestCase):
 
     def test_complete_plugin_passes(self):
         self.assertEqual(self.errors(), "")
+
+    def test_generated_workflow_must_pin_actions_to_a_sha(self):
+        workflow = self.plugin / "adapters" / "model" / "alpha" / "github" / "flow.yml"
+        workflow.parent.mkdir(parents=True, exist_ok=True)
+        workflow.write_text(f"steps:\n  - uses: actions/checkout@{SHA} # v5.1.0\n")
+        self.assertEqual(self.errors(), "")
+        workflow.write_text("steps:\n  - uses: actions/checkout@v5\n")
+        self.assertIn("adapters/model/alpha/github/flow.yml uses 'actions/checkout@v5'", self.errors())
+
+    def test_repository_workflows_must_pin_actions_too(self):
+        workflow = self.root / ".github" / "workflows" / "ci.yml"
+        workflow.parent.mkdir(parents=True, exist_ok=True)
+        workflow.write_text("jobs:\n  a:\n    steps:\n      - uses: actions/setup-python@v5\n")
+        self.assertIn("[repository]", "\n".join(f"[{e.split(']')[0].strip('[')}]" for e in validate(self.root).errors))
 
     def test_missing_readme_section(self):
         self.edit("README.md", "## Security model", "## Safety")

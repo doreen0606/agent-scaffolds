@@ -14,6 +14,8 @@ It applies to new plugins, new adapters and architecture changes. In short:
 - Find the ports first; a model or CI platform is always an adapter, never core.
 - Write evals and run the baseline before any SKILL.md text.
 - Model, tool, action and secret names appear only under `adapters/`.
+- Pin every GitHub Action to a full commit sha with a `# vX.Y.Z` comment, in templates and in
+  this repository's workflows. Resolve the sha from the action's own release tag.
 
 ## Checks
 

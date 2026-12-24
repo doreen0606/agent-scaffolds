@@ -38,6 +38,10 @@ HISTORY = re.compile(
 )
 INLINE_CODE = re.compile(r"`[^`]*`")
 FENCE = re.compile(r"^```text\n.+?^```", re.M | re.S)
+# A tag can be moved to other code; a full commit sha cannot. The comment names the release.
+USES = re.compile(r"^\s*-?\s*uses:\s*(\S+)(.*)$", re.M)
+PINNED = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
+RELEASE_COMMENT = re.compile(r"^\s+#\s*v\d")
 
 
 def text_files(folder: Path):
@@ -177,6 +181,32 @@ def check_boundary(plugin: Plugin, report: Report) -> None:
                     report.error(plugin.name, f"{rel} names '{marker}'; model-specific detail belongs in an adapter")
 
 
+def unpinned_actions(text: str) -> list[str]:
+    """`uses:` references that are not a full commit sha followed by a `# vX` release comment."""
+    found = []
+    for match in USES.finditer(text):
+        ref, rest = match.group(1), match.group(2)
+        if ref.startswith(("./", "docker://")) or "/" not in ref:
+            continue  # local and container actions; a bare word is not an action reference
+        if not PINNED.match(ref) or not RELEASE_COMMENT.match(rest):
+            found.append(ref)
+    return found
+
+
+def check_pinned_actions(where: str, files, report: Report, base: Path) -> None:
+    for path, text in files:
+        if path.suffix not in (".yml", ".yaml"):
+            continue
+        for ref in unpinned_actions(text):
+            report.error(where, f"{path.relative_to(base)} uses '{ref}'; pin it to a full commit sha "
+                                "with the release as a comment, e.g. owner/name@<40 hex> # v1.2.3")
+
+
+def generated_files(plugin: Plugin):
+    for folder in ("core", "adapters"):
+        yield from text_files(plugin.path / folder)
+
+
 def check_generator(root: Path, plugin: Plugin, report: Report) -> None:
     copy = plugin.path / "skills" / f"setting-up-{plugin.name}" / "scripts" / "scaffold.py"
     if not copy.exists():
@@ -189,11 +219,13 @@ def validate(root: Path) -> Report:
     report = Report()
     found = plugins(root)
     check_marketplace(root, found, report)
+    check_pinned_actions("repository", text_files(root / ".github"), report, root)
     for plugin in found:
         check_manifest(plugin, report)
         adapters = check_ports(plugin, report)
         check_readme(plugin, adapters, report)
         check_boundary(plugin, report)
+        check_pinned_actions(plugin.name, generated_files(plugin), report, plugin.path)
         check_generator(root, plugin, report)
         for skill in plugin.skills():
             check_skill(plugin, skill, report)

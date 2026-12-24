@@ -30,6 +30,8 @@ Structural rules that hold at every gate:
 
 - `core/` and `skills/` never name a model adapter's markers.
 - `skills/setting-up-<plugin>/scripts/scaffold.py` is byte-identical to `lib/scaffold.py`.
+- Every `uses:` in a generated or repository workflow is a full commit sha with the release as a
+  comment (`actions/checkout@<40 hex> # v5.1.0`). A tag can be moved to other code; a sha cannot.
 - Plugin and skill names never contain a model or vendor name.
 - README and SKILL.md contain no placeholders and no decision history ([writing.md](writing.md)).
 
