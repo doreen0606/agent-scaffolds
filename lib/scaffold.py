@@ -12,7 +12,9 @@ It reads the plugin's scaffold.json and adapters/<port>/<id>/adapter.json files.
 
 apply records what it wrote in DIR/.scaffolds/<plugin>.json. plan and apply start from the
 adapters and values recorded there, so re-running apply after an upgrade keeps the earlier
-choices; --use and --set override them. Choosing another adapter removes the files only the old
+choices; --use and --set override them. On the first run every port must be decided with --use:
+plan marks an undecided port and shows the default for it, and apply refuses to write, printing the
+question from scaffold.json "questions" and each adapter's "answer". Choosing another adapter removes the files only the old
 adapter needed, unless they were edited by hand.
 An adapter's "when" block adds files, links or requirements only when another port uses a given
 adapter, for example {"platform=github-actions": {"files": {...}}}.
@@ -62,6 +64,8 @@ class Plan:
     values: dict[str, str]
     files: dict[str, tuple[Path, bytes]] = field(default_factory=dict)
     links: dict[str, str] = field(default_factory=dict)
+    undecided: tuple[str, ...] = ()   # ports filled from the defaults because nobody chose
+    questions: tuple[str, ...] = ()   # what to ask for each undecided port
 
 
 def plugin_root() -> Path:
@@ -105,6 +109,29 @@ def choose(manifest: dict, adapters: dict[str, dict[str, Adapter]], uses: list[s
             raise ScaffoldError(f"{port}={adapter_id} is marked unsupported: {adapter.meta.get('summary', '')}")
         chosen[port] = adapter
     return chosen
+
+
+def undecided_ports(ports: dict, uses: list[str], recorded: dict) -> tuple[str, ...]:
+    """Ports that neither --use nor the lock file decides, in the order scaffold.json lists them."""
+    named = {use.partition("=")[0] for use in uses}
+    return tuple(port for port in ports if port not in named and port not in recorded)
+
+
+def ordered_options(manifest: dict, port: str, options: dict[str, Adapter]) -> list[Adapter]:
+    """The port's adapters with the default first, which is the order to offer them in."""
+    default = manifest.get("defaults", {}).get(port)
+    return sorted(options.values(), key=lambda adapter: adapter.id != default)
+
+
+def question_for(manifest: dict, port: str, options: dict[str, Adapter]) -> str:
+    """The question for one port and the --use flag each answer leads to; unsupported ones are left out."""
+    ask = manifest.get("questions", {}).get(port, {}).get("ask") or manifest["ports"][port]
+    lines = [f"{port}: {ask}"]
+    for adapter in ordered_options(manifest, port, options):
+        if adapter.status != "unsupported":
+            answer = adapter.meta.get("answer") or adapter.meta.get("choose_when", adapter.id)
+            lines.append(f"  - {answer} ──▶ --use {port}={adapter.id} ({adapter.status})")
+    return "\n".join(lines)
 
 
 def active_specs(adapter: Adapter, chosen: dict[str, Adapter]) -> list[dict]:
@@ -170,7 +197,9 @@ def build_plan(root: Path, uses: list[str], sets: list[str], target: Path | None
     recorded = {p: a for p, a in lock.get("adapters", {}).items() if a in adapters.get(p, {})}
     chosen = choose(manifest, adapters, uses, recorded)
     values = collect_values(manifest, chosen, sets, lock.get("values"))
-    plan = Plan(manifest["name"], plugin_meta.get("version", ""), chosen, values)
+    undecided = undecided_ports(manifest.get("ports", {}), uses, recorded)
+    plan = Plan(manifest["name"], plugin_meta.get("version", ""), chosen, values, undecided=undecided,
+                questions=tuple(question_for(manifest, port, adapters[port]) for port in undecided))
     sources = [(root, manifest.get("core", {}))] + [
         (a.path, spec) for a in chosen.values() for spec in active_specs(a, chosen)]
     for base, spec in sources:
@@ -212,11 +241,18 @@ def print_choices(plan: Plan) -> None:
 
 def cmd_options(root: Path) -> int:
     manifest = read_json(root / "scaffold.json")
+    adapters = load_adapters(root, manifest.get("ports", {}))
     for port, about in manifest.get("ports", {}).items():
         print(f"{port}: {about}")
-        for adapter_id, adapter in load_adapters(root, manifest["ports"])[port].items():
-            mark = " (default)" if manifest.get("defaults", {}).get(port) == adapter_id else ""
-            print(f"  {adapter_id}{mark} [{adapter.status}] {adapter.meta.get('summary', '')}")
+        question = manifest.get("questions", {}).get(port, {})
+        if question:
+            print(f"  decided by: {question.get('decided_by', '')}")
+            print(f"  otherwise ask: {question.get('ask', '')}")
+        for adapter in ordered_options(manifest, port, adapters[port]):
+            mark = " (default)" if manifest.get("defaults", {}).get(port) == adapter.id else ""
+            print(f"  {adapter.id}{mark} [{adapter.status}] {adapter.meta.get('summary', '')}")
+            if adapter.meta.get("answer") and adapter.status != "unsupported":
+                print(f"      answer: {adapter.meta['answer']}")
             print(f"      choose when: {adapter.meta.get('choose_when', '')}")
             for kind, names in adapter.meta.get("requires", {}).items():
                 print(f"      requires {kind}: {', '.join(names)}")
@@ -250,8 +286,20 @@ def changes(plan: Plan, target: Path, force: bool) -> tuple[list[str], list[str]
     return writes, removals, conflicts
 
 
+def print_questions(plan: Plan) -> None:
+    print(f"\nUndecided: {', '.join(plan.undecided)}. Ask the user, then pass the answer with --use:")
+    for question in plan.questions:
+        print(question)
+
+
 def cmd_plan(plan: Plan, target: Path, apply: bool, force: bool) -> int:
+    if apply and plan.undecided:
+        print("Nothing was written: the first apply needs a choice for every port.")
+        print_questions(plan)
+        return 2
     print_choices(plan)
+    if plan.undecided:
+        print_questions(plan)
     writes, removals, conflicts = changes(plan, target, force)
     print(f"\n{'Writing' if apply else 'Would write'} {len(writes)} file(s), "
           f"{'removing' if apply else 'would remove'} {len(removals)} in {target}")

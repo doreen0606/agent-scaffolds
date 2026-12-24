@@ -8,6 +8,16 @@
     "model": "claude",
     "platform": "local"
   },
+  "questions": {
+    "model": {
+      "ask": "REPLACE ME: Which AI account will run this?",
+      "decided_by": "REPLACE ME: the request names a subscription, key or runtime; repository files only order the answers"
+    },
+    "platform": {
+      "ask": "REPLACE ME: Where should this run?",
+      "decided_by": "REPLACE ME: the CI folder or the git remote host"
+    }
+  },
   "core": {
     "files": {}
   },

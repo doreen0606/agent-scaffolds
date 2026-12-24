@@ -5,5 +5,14 @@
     "expected_behavior": [
       "REPLACE ME: something checkable in the final files or the reply"
     ]
+  },
+  {
+    "query": "REPLACE ME: the shortest request a user would type, naming no option of any port",
+    "undecided": true,
+    "files": ["fixtures/REPLACE-ME"],
+    "expected_behavior": [
+      "The reply asks REPLACE ME: the question of each undecided port, and offers every selectable adapter as an answer",
+      "No scaffold file was written: there is no .scaffolds folder"
+    ]
   }
 ]

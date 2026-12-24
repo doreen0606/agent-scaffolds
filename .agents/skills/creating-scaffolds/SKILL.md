@@ -33,16 +33,19 @@ the core changes. `python3 ci/validate_plugins.py` rejects work that skips a ste
    same for every option, it belongs in the core, not behind a port.
 3. **Write the decision path** before any code: a ```` ```text ```` tree of the questions the
    setup skill asks and the adapter each answer selects, and a table of decision, choice,
-   because, trade-off. Every decision names at least two options. See
+   because, trade-off. Every decision names at least two options. Put each question in
+   `scaffold.json` (`questions.<port>.ask` and `decided_by`) and its options in the adapters
+   (`answer`), so a user who only says "set it up" is asked instead of given a default. See
    [references/decision-paths.md](references/decision-paths.md).
-4. **RED.** Write 3+ behavior scenarios from real requests and ~20 trigger queries, run
+4. **RED.** Write 3+ behavior scenarios from real requests, one of them `"undecided": true`, and
+   ~20 trigger queries, run
    `python3 ci/run_behavior_evals.py --skill <skill> --arm baseline`, and record what failed in
    `baseline.md`. The skill exists to fix those failures; see `docs/eval-guide.md`.
 5. **Build in this order.**
    - **Core:** contracts (schemas) between the judgement step and the deterministic steps, and
      stdlib-only scripts for everything deterministic. No model, tool, action or secret names.
    - **Adapters:** one folder per option with `adapter.json` (`status`, `summary`,
-     `choose_when`, `markers`, `files`, `links`, `requires`) and its files. New adapters start
+     `choose_when`, `answer`, `markers`, `files`, `links`, `requires`) and its files. New adapters start
      as `documented`; only an end-to-end run makes one `verified`.
    - **Skills:** the setup skill (from the template) and any runtime skill. Runtime skills say
      what to produce, as the core contract, never which tool posts it.

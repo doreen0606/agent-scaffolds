@@ -90,7 +90,7 @@ def check_trigger_evals(evals: Path, tag: str, report: Report) -> None:
         report.error(tag, "trigger evals need both should_trigger true and false cases")
 
 
-def check_behavior_evals(evals: Path, tag: str, report: Report) -> None:
+def check_behavior_evals(evals: Path, tag: str, report: Report, is_setup: bool) -> None:
     path = evals / "behavior-eval.json"
     if not path.exists():
         report.error(tag, f"missing {path.relative_to(evals.parent.parent)} (see docs/eval-guide.md)")
@@ -109,6 +109,9 @@ def check_behavior_evals(evals: Path, tag: str, report: Report) -> None:
                 report.error(tag, f"behavior eval #{i} references missing file '{entry}'")
     if len(scenarios) < MIN_BEHAVIOR_SCENARIOS:
         report.error(tag, f"behavior evals have {len(scenarios)} scenarios; need at least {MIN_BEHAVIOR_SCENARIOS}")
+    if is_setup and not any(scenario.get("undecided") is True for scenario in scenarios):
+        report.error(tag, 'behavior evals need a scenario with "undecided": true: a request that gives no clue, '
+                          "where the skill asks and writes nothing")
 
 
 def check_baseline(evals: Path, tag: str, report: Report) -> None:
@@ -148,6 +151,6 @@ def check_skill(plugin: Plugin, skill: Skill, report: Report) -> None:
     check_body(skill, tag, report)
     evals = plugin.evals_dir(skill.path.name)
     check_trigger_evals(evals, tag, report)
-    check_behavior_evals(evals, tag, report)
+    check_behavior_evals(evals, tag, report, is_setup=skill.path.name == f"setting-up-{plugin.name}")
     check_baseline(evals, tag, report)
     check_scripts(skill.path, tag, report)

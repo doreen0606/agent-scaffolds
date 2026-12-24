@@ -1,0 +1,18 @@
+{
+  "status": "documented",
+  "summary": "a read-only job runs the model and uploads review.json; a second job, with base-branch code only, posts it as one pull request review with inline comments and resolves the earlier findings a push fixed",
+  "choose_when": "pull requests live on GitHub",
+  "answer": "On GitHub: review every pull request automatically",
+  "files": {
+    "post_review.py": ".github/ai-review/post_review.py",
+    "collect_earlier.py": ".github/ai-review/collect_earlier.py",
+    "github_api.py": ".github/ai-review/github_api.py"
+  },
+  "requires": {},
+  "vars": {
+    "resolve_fixed": {
+      "description": "true to reply to and resolve the review's own threads once a later push fixes them, false to leave them for people to close; open findings are not repeated either way; the repository variable AI_REVIEW_RESOLVE_FIXED overrides it",
+      "default": "true"
+    }
+  }
+}

@@ -31,9 +31,12 @@ REPLACE ME: the components and the data flow, for example
 REPLACE ME: the questions setting-up-__PLUGIN__ asks, in order, and the adapter each answer
 leads to, for example
 
-Which AI runtime does the team use?
-├─ Claude Code ──▶ model=claude
-└─ Codex ────────▶ model=codex
+Which AI account will run this?
+├─ Claude ──▶ model=claude
+└─ OpenAI ──▶ model=codex
+          ▼
+Where should this run?
+└─ by hand ──▶ platform=local
 ```
 
 | Decision | Choice | Because | Trade-off |
