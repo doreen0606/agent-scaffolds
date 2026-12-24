@@ -118,7 +118,7 @@ jobs:
           if [ "$blocking" -gt 0 ]; then
             echo "::warning::The review has $blocking blocking finding(s). Read them in the summary of this run."
           fi
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ai-review
           path: review-output/
@@ -153,7 +153,7 @@ jobs:
             echo "::notice::The base branch has no publisher yet, so this review is not posted. Download the ai-review artifact to read it."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: steps.publisher.outputs.ready == 'true'
         with:
           name: ai-review
