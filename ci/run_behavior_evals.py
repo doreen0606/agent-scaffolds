@@ -97,11 +97,21 @@ def prepare_workdir(plugin: Plugin, skill: Skill, scenario: dict, arm: str, runn
     if arm == "skill":
         # Inside the work dir: agents refuse to run scripts that resolve outside it.
         installed = workdir / PLUGIN_COPY / plugin.name
-        shutil.copytree(plugin.path, installed, ignore=shutil.ignore_patterns("evals", "tests", "__pycache__"))
+        shutil.copytree(plugin.path, installed, ignore=plugin_copy_ignore(plugin.path))
         link = workdir / runner.skills_dir / skill.name
         link.parent.mkdir(parents=True, exist_ok=True)
         link.symlink_to(installed / "skills" / skill.name)
     return workdir
+
+
+def plugin_copy_ignore(root: Path):
+    """Leave out the plugin's own evals and tests, which would give the answers away, but keep
+    templates/tests: the generator writes those into the target repository."""
+    top = {root / "evals", root / "tests"}
+
+    def ignore(directory: str, names: list[str]) -> set[str]:
+        return {n for n in names if n == "__pycache__" or Path(directory) / n in top}
+    return ignore
 
 
 def snapshot(workdir: Path, hidden: tuple[Path, ...] = ()) -> str:
