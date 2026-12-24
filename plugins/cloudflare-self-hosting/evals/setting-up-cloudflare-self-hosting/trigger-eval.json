@@ -1,0 +1,22 @@
+[
+  {"query": "add a Deploy to Cloudflare button to my README so other people can self-host this Worker", "should_trigger": true},
+  {"query": "I want friends to run their own copy of my app on their Cloudflare account with one click", "should_trigger": true},
+  {"query": "make this open-source Workers project one-click deployable without leaking my database_id", "should_trigger": true},
+  {"query": "protect my self-hosted Worker with Cloudflare Access and verify the Cf-Access-Jwt-Assertion header", "should_trigger": true},
+  {"query": "users who deployed my template from the deploy button never get updates, how do they pull upstream changes safely", "should_trigger": true},
+  {"query": "the user's bank passwords are stored in D1 in plaintext, encrypt them with a key the deployer provides", "should_trigger": true},
+  {"query": "what should go in package.json cloudflare.bindings descriptions for the deploy form", "should_trigger": true},
+  {"query": "my deploy button fails because the queue doesn't exist in the new account", "should_trigger": true},
+  {"query": "before I publish this repo, check whether it's safe for strangers to deploy it to Cloudflare", "should_trigger": true},
+  {"query": "after deploy the API is public until TEAM_DOMAIN and POLICY_AUD are set, make it fail closed", "should_trigger": true},
+  {"query": "turn my personal finance dashboard on Workers into a self-hostable template", "should_trigger": true},
+  {"query": "generate VAPID keys once on the first deploy and never rotate them", "should_trigger": true},
+  {"query": "deploy my Astro blog to Cloudflare Pages", "should_trigger": false},
+  {"query": "set up a GitHub Actions pipeline that deploys our company's Worker to production on merge", "should_trigger": false},
+  {"query": "write a D1 migration that adds an index on transactions.date", "should_trigger": false},
+  {"query": "configure Cloudflare Zero Trust for our office network and WARP clients", "should_trigger": false},
+  {"query": "add a Deploy to Vercel button to my Next.js app", "should_trigger": false},
+  {"query": "my wrangler dev crashes with 'No such module node:fs'", "should_trigger": false},
+  {"query": "set up DNS records and SSL for my domain on Cloudflare", "should_trigger": false},
+  {"query": "add JWT login with refresh tokens to my Express API", "should_trigger": false}
+]
