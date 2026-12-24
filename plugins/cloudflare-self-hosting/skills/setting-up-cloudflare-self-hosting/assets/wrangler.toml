@@ -1,0 +1,33 @@
+# Public, committed config for a Deploy to Cloudflare repo.
+# NEVER put account_id, database_id, KV ids, routes on your own zone, or secrets here:
+# the button provisions resources in the DEPLOYER's account and resolves bindings by name.
+name = "__APP_NAME__"
+main = "src/index.ts"
+compatibility_date = "__TODAY__"           # set once to the date you create this file
+compatibility_flags = ["nodejs_compat"]
+
+workers_dev = true
+preview_urls = false                        # preview URLs are extra hostnames the Access app may not cover
+
+# Serve the built frontend from the same Worker so Access protects UI and API together.
+assets = { directory = "web/dist", binding = "ASSETS" }
+
+[[d1_databases]]
+binding = "DB"
+database_name = "__APP_NAME__"
+# database_id intentionally omitted: Deploy to Cloudflare creates the D1 database.
+migrations_dir = "migrations"
+
+# Delete the Queue blocks if the app has no background jobs. The button does not create
+# Queues; scripts/prepare-build.mjs does, during Workers Builds.
+[[queues.producers]]
+binding = "JOBS"
+queue = "__APP_NAME__-jobs"
+
+[[queues.consumers]]
+queue = "__APP_NAME__-jobs"
+max_batch_size = 1
+max_concurrency = 1
+
+[observability]
+enabled = true

@@ -1,0 +1,22 @@
+{
+  "scripts": {
+    "prebuild": "node scripts/prepare-build.mjs",
+    "deploy": "wrangler d1 migrations apply DB --remote && node scripts/deploy.mjs"
+  },
+  "cloudflare": {
+    "bindings": {
+      "CONFIG_ENCRYPTION_KEY": {
+        "description": "Encrypts the credentials this app stores. **Replace the default** with the output of `openssl rand -hex 32`. Keep a copy in a password manager: changing or losing it makes stored credentials unreadable."
+      },
+      "TEAM_DOMAIN": {
+        "description": "Cloudflare Access team domain. Leave `https://placeholder.invalid` for the first deploy; after switching the Worker URL to **Restricted**, set it to the JWKs URL origin (e.g. `https://yourteam.cloudflareaccess.com`). The app refuses all API requests until then."
+      },
+      "POLICY_AUD": {
+        "description": "Cloudflare Access application AUD tag. Leave `temporary-placeholder` for the first deploy; replace it with the Audience shown after enabling Access."
+      },
+      "DB": {
+        "description": "D1 database for app data and encrypted credentials. Created automatically."
+      }
+    }
+  }
+}
