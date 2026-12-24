@@ -1,0 +1,7 @@
+{
+  "name": "cloudflare-self-hosting",
+  "version": "0.1.0",
+  "description": "Makes a Cloudflare Workers app safe to self-host with a Deploy to Cloudflare button: Access JWT verification that fails closed, encrypted credentials, first-deploy provisioning and safe upstream updates.",
+  "license": "MIT",
+  "repository": "https://github.com/doreen0606/agent-scaffolds"
+}
