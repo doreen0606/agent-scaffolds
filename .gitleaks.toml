@@ -1,0 +1,10 @@
+# Eval fixtures and template tests contain obviously fake values on purpose.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "intentional fake values in eval fixtures and template tests"
+paths = [
+  '''plugins/[^/]+/evals/[^/]+/fixtures/''',
+  '''plugins/[^/]+/core/templates/tests/''',
+]
