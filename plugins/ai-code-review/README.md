@@ -87,7 +87,7 @@ Resolve threads a later push fixes? (github-actions)
 
 | Decision | Choice | Because | Trade-off |
 | --- | --- | --- | --- |
-| Which model runs | Asked, unless the request names an account or model | It costs money and needs a secret, and `CLAUDE.md` or `AGENTS.md` only hints at it | One question before a first setup |
+| Which model runs | Asked, unless the request names an account or model | It costs money and needs a secret, and the runtime in use or a file such as `CLAUDE.md` only hints at it | One question before a first setup |
 | Files per model | Only the chosen model's workflow; both with `claude-or-codex` | A repository holds nothing for a model it does not use | Adding the other model later is a re-apply |
 | Who posts comments | `post_review.py`, not the model | Same output for every model; the model job holds no write permission | One more job and an artifact per run |
 | Model output format | `review.json` checked against a schema, twice | Code validates model output before acting on it; any model can produce it | The model must follow a fixed shape |
@@ -168,7 +168,7 @@ To pin the Claude model and effort, add them when generating, or set repository 
 take precedence:
 
 ```bash
-python3 "$SKILL_DIR/scripts/scaffold.py" apply --target . --set claude_model=opus --set claude_effort=medium
+python3 "$SKILL_DIR/scripts/scaffold.py" apply --target . --use model=claude --use platform=github-actions --set claude_model=opus --set claude_effort=medium
 gh variable set AI_REVIEW_CLAUDE_MODEL --body opus
 gh variable set AI_REVIEW_CLAUDE_EFFORT --body medium
 ```

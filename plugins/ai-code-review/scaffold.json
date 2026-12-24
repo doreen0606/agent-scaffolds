@@ -11,7 +11,7 @@
   "questions": {
     "model": {
       "ask": "Which AI account will run the reviews?",
-      "decided_by": "the request names a model, a subscription or an API key; files such as CLAUDE.md or AGENTS.md only decide which answer to recommend"
+      "decided_by": "the request names a model, a subscription or an API key; the runtime running the setup skill only decides which answer to recommend, and repository files such as AGENTS.md do not settle it"
     },
     "platform": {
       "ask": "Where do pull requests live?",

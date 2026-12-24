@@ -25,8 +25,9 @@ permission rules match only the plain command.
 ```
 
 1. **Inspect the target repo.**
-   - AI runtime in use: `CLAUDE.md` or a `.claude/` folder point to one runtime, `AGENTS.md`
-     or `.agents/` alone to the other. These files decide only which answer to recommend.
+   - AI runtime in use: the one running this skill, because the user has an account for it.
+     `CLAUDE.md` or a `.claude/` folder is a weaker hint. `AGENTS.md` and `.agents/` are read by
+     several runtimes and point to none. These decide only which answer to recommend.
    - Code host: `.github/` or an `origin` remote on github.com means GitHub.
    - An existing `.scaffolds/ai-code-review.json` means this is a change or an upgrade.
 2. **List the options.** Run `scaffold.py options`. For each port it prints what the port is
@@ -37,8 +38,8 @@ permission rules match only the plain command.
      repository has `CLAUDE.md`.
    - Ask about all undecided ports in one message, in the user's language: the question, then
      every `answer` with its status and the secret it needs. Put the recommended one first, marked
-     as recommended, with the reason. For the model, recommend what the repository files point
-     to; without any, the default. Use the runtime's question tool when it has one; otherwise ask
+     as recommended, with the reason. For the model, recommend the runtime that is running this
+     skill. Use the runtime's question tool when it has one; otherwise ask
      in the reply.
    - Then stop and wait. Write nothing and do not run `apply` until the user answers. When the
      user says to choose for them, take the recommended answers.
@@ -80,8 +81,9 @@ permission rules match only the plain command.
    decided every port, apply without asking again. A first `apply` with an undecided port writes
    nothing and prints the questions. If the plan lists conflicts, show them and
    ask; use `--force` only with the user's approval.
-5. **Hand over.** Repeat the "Before the first run" list from the output, with how to create each
-   secret. Explain how the review is published: a read-only job runs the model, and a separate
+5. **Hand over.** Start the final reply with the choice from step 3, one line per port with its
+   reason; text shown before the last command may not reach the user. Repeat the
+   "Before the first run" list from the output, with how to create each secret. Explain how the review is published: a read-only job runs the model, and a separate
    job posts one review with inline comments using code from the base branch. For
    `claude-or-codex`, name the repository variable `AI_REVIEW_MODEL` and its values. With
    `github-actions`, say that the repository variable `AI_REVIEW_RESOLVE_FIXED` (`true` or
