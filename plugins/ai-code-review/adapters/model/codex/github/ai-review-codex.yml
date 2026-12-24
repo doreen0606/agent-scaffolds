@@ -14,7 +14,8 @@ concurrency:
 jobs:
   review:
     # Runs while the repository variable AI_REVIEW_MODEL is unset or set to codex.
-    if: github.event.pull_request.draft == false && (vars.AI_REVIEW_MODEL || '{{scaffold.default_model}}') == 'codex'
+    # Drafts and pull requests from forks are skipped: fork runs get no secrets.
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository && (vars.AI_REVIEW_MODEL || '{{scaffold.default_model}}') == 'codex'
     runs-on: ubuntu-latest
     permissions:
       contents: read

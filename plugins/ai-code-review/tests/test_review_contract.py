@@ -158,6 +158,14 @@ class WorkflowTest(unittest.TestCase):
     def test_shared_steps_are_identical(self):
         self.assertEqual(self.without_model_step("claude"), self.without_model_step("codex"))
 
+    def test_model_job_skips_drafts_and_forks(self):
+        for model, path in self.FILES.items():
+            condition = re.search(r"^  review:\n(?:    #.*\n)*    if: (.*)$", path.read_text(), re.M)
+            self.assertIsNotNone(condition, model)
+            self.assertIn("github.event.pull_request.draft == false", condition.group(1), model)
+            self.assertIn("github.event.pull_request.head.repo.full_name == github.repository",
+                          condition.group(1), model)
+
     def test_model_job_cannot_write_and_publish_job_runs_base_code(self):
         for model, path in self.FILES.items():
             with self.subTest(model=model):

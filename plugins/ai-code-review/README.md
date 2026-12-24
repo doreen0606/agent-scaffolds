@@ -162,7 +162,7 @@ To review a branch locally, ask the agent to review it against the main branch; 
   repository. It neutralises `@mentions` and posts with event `COMMENT`, which never approves or
   blocks.
 - **Secrets:** `CLAUDE_CODE_OAUTH_TOKEN` or `OPENAI_API_KEY` live only in GitHub secrets. Pull
-  requests from forks receive no secrets, so their review job fails without exposing anything.
+  requests from forks receive no secrets, so the review job skips them, as it skips drafts.
 - **Codex:** `codex-action` runs with `permission-profile: ":workspace"` (no network) and its
   default `drop-sudo` safety strategy.
 
