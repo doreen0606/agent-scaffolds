@@ -19,49 +19,66 @@ permission rules match only the plain command.
 ```
 - [ ] 1. Inspect the target repo
 - [ ] 2. List the options
-- [ ] 3. Recommend one adapter per port, with the reason
+- [ ] 3. Decide every port: from the request and the repo, or by asking
 - [ ] 4. Show the plan, then apply it
 - [ ] 5. Tell the user what to add before the first run
 ```
 
 1. **Inspect the target repo.**
    - AI runtime in use: `CLAUDE.md` or a `.claude/` folder point to one runtime, `AGENTS.md`
-     or `.agents/` alone to the other. The user's words about subscriptions and keys decide
-     over file hints.
-   - Code host: `.github/` means GitHub.
+     or `.agents/` alone to the other. These files decide only which answer to recommend.
+   - Code host: `.github/` or an `origin` remote on github.com means GitHub.
    - An existing `.scaffolds/ai-code-review.json` means this is a change or an upgrade.
-2. **List the options.** Run `scaffold.py options`.
-3. **Recommend.** Answer with this tree filled in, one line per port, and the reason:
-   ```text
-   model ──── <what the repo or user showed> ──▶ <adapter> (<status>): <why>
-   platform ─ <what the repo showed> ─────────▶ <adapter> (<status>): <why>
-   ```
+2. **List the options.** Run `scaffold.py options`. For each port it prints what the port is
+   `decided by`, the question to ask otherwise, and an `answer` per adapter.
+3. **Decide every port, asking when nothing decides it.**
+   - A port is decided only by its `decided by` line or by an existing lock file. A default is not
+     a decision. "Add AI review" names no account, so the model is undecided even when the
+     repository has `CLAUDE.md`.
+   - Ask about all undecided ports in one message, in the user's language: the question, then
+     every `answer` with its status and the secret it needs. Put the recommended one first, marked
+     as recommended, with the reason. For the model, recommend what the repository files point
+     to; without any, the default. Use the runtime's question tool when it has one; otherwise ask
+     in the reply.
+   - Then stop and wait. Write nothing and do not run `apply` until the user answers. When the
+     user says to choose for them, take the recommended answers.
+   - Ask only about ports. Language, model version, effort and resolving have defaults; state them
+     in the plan.
+
    | The user has or wants | model |
    | --- | --- |
    | A Claude subscription or an Anthropic key | `claude` |
    | An OpenAI API key, and runs Codex | `codex` |
-   | One model now, switching later by a setting without editing files | `claude-or-codex`, with `--set default_model=<the model used now>` |
+   | Both side by side, or one now and switching later by a setting | `claude-or-codex`, with `--set default_model=<the model used now>` |
 
    | Code host | platform |
    | --- | --- |
    | GitHub | `github-actions` |
    | Anything else, or reviews by hand | `local` |
 
-   Say plainly when a chosen adapter is `documented`: it follows the provider's docs and has
-   not been run end to end. Pass the review language the request names as
-   `--set language=<code>` (for example `zh-TW`); when it names none, use the default `en` and
-   say how to change it later. With `github-actions`, resolving fixed findings is on by default:
-   on a later push the review replies to each of its own threads that the push fixed, naming
-   the commit and how it was fixed when that differs, then resolves the thread. Pass
-   `--set resolve_fixed=false` only when the request asks to keep threads open. For Claude, the
-   model and effort stay unset, which uses Claude Code's default for the account; pass
-   `--set claude_model=<alias or name>` (for example `opus`) and
-   `--set claude_effort=<low|medium|high|xhigh|max>` only when the request names them. Do not
-   stop to ask about anything the defaults cover.
+   Once every port is decided, show the choice, one line per port, with the reason:
+   ```text
+   model ──── <what the user said> ───────────▶ <adapter> (<status>): <why>
+   platform ─ <what the repo or user showed> ─▶ <adapter> (<status>): <why>
+   ```
+   A single model installs only that model's workflow; `claude-or-codex` keeps both. Say plainly
+   when a chosen adapter is `documented`: it follows the provider's docs and has not been run end
+   to end.
+
+   Optional values, passed only when the request names them:
+   - `--set language=<code>` (for example `zh-TW`): the review language. The default is `en`; say
+     how to change it later.
+   - `--set resolve_fixed=false`: keep threads open. By default, with `github-actions`, a later
+     push makes the review reply to each of its own threads that the push fixed, naming the commit
+     and how it was fixed when that differs, then resolve the thread.
+   - `--set claude_model=<alias or name>` (for example `opus`) and
+     `--set claude_effort=<low|medium|high|xhigh|max>`: unset uses Claude Code's default for the
+     account.
 4. **Plan, then apply.** Run
    `scaffold.py plan --target . --use model=<id> --use platform=<id> [--set KEY=VALUE]`,
-   show the result, then run the same command with `apply`. When the request already states
-   what the user wants, apply without asking again. If the plan lists conflicts, show them and
+   show the result, then run the same command with `apply`. When the request or the user's answers
+   decided every port, apply without asking again. A first `apply` with an undecided port writes
+   nothing and prints the questions. If the plan lists conflicts, show them and
    ask; use `--force` only with the user's approval.
 5. **Hand over.** Repeat the "Before the first run" list from the output, with how to create each
    secret. Explain how the review is published: a read-only job runs the model, and a separate

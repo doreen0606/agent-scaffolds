@@ -28,7 +28,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       # The pull request must not change the rules it is reviewed by. The Claude action restores
-      # .claude/ from the base branch itself, and Codex does not read it.
+      # .claude/ from the base branch itself.
       - name: Use the review rules from the base branch
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

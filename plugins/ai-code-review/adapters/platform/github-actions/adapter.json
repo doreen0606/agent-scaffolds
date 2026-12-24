@@ -2,6 +2,7 @@
   "status": "documented",
   "summary": "a read-only job runs the model and uploads review.json; a second job, with base-branch code only, posts it as one pull request review with inline comments and resolves the earlier findings a push fixed",
   "choose_when": "pull requests live on GitHub",
+  "answer": "On GitHub: review every pull request automatically",
   "files": {
     "post_review.py": ".github/ai-review/post_review.py",
     "collect_earlier.py": ".github/ai-review/collect_earlier.py",

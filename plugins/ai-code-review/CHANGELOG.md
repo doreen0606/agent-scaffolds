@@ -3,6 +3,8 @@
 ## 0.1.0
 
 - Reviews pull requests for security flaws, leftovers and user-facing text, writing `review.json` (validated against a schema) and `review.md`.
+- The setup skill asks which AI account runs the reviews when the request does not say, and writes nothing before the answer. A single model installs only its own workflow; `claude-or-codex` keeps both.
+- Claude runs with a subscription token or an Anthropic API key.
 - Model adapters: `claude`, `codex`, and `claude-or-codex`, where the repository variable `AI_REVIEW_MODEL` picks the model.
 - On a later push, the review replies to each of its own threads the push fixed, naming the commit and how it was fixed when that differs from the suggestion, then resolves the thread. On by default; `resolve_fixed` and the repository variable `AI_REVIEW_RESOLVE_FIXED` turn it off.
 - Optional Claude model and effort: `claude_model` and `claude_effort`, or the repository variables `AI_REVIEW_CLAUDE_MODEL` and `AI_REVIEW_CLAUDE_EFFORT`. Unset, the account's default is used.

@@ -1,10 +1,12 @@
 {
   "status": "documented",
-  "summary": "Claude Code reads the review skill through a .claude/skills link; on GitHub, claude-code-action runs it with a subscription token",
+  "summary": "Claude Code reads the review skill through a .claude/skills link; on GitHub, claude-code-action runs it with a subscription token or an API key",
   "choose_when": "the team uses Claude Code, with a Claude Pro or Max subscription or an Anthropic API key",
+  "answer": "Claude only: a Claude subscription or an Anthropic API key",
   "markers": [
     "claude-code-action",
     "CLAUDE_CODE_OAUTH_TOKEN",
+    "ANTHROPIC_API_KEY",
     ".claude/skills"
   ],
   "links": {
@@ -31,7 +33,7 @@
       },
       "requires": {
         "secrets": [
-          "CLAUDE_CODE_OAUTH_TOKEN (run `claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN`)"
+          "CLAUDE_CODE_OAUTH_TOKEN for a subscription (run `claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN`), or ANTHROPIC_API_KEY for an API key (`gh secret set ANTHROPIC_API_KEY`); set only one"
         ]
       }
     }

@@ -57,12 +57,16 @@ Files in the target repository:
 
 ## Decision path
 
+The setup skill settles the first two questions from the request and the repository. When neither
+does, for example after "add AI review", it asks and writes nothing until it has an answer.
+
 ```text
-Which model will run the review?
-├─ Claude subscription or Anthropic key ─────────────▶ model=claude
-├─ OpenAI API key, team runs Codex ──────────────────▶ model=codex
-└─ one now, the other later, without editing files ──▶ model=claude-or-codex
-                                                         AI_REVIEW_MODEL picks one
+Which AI account will run the reviews?
+├─ Claude only: subscription or Anthropic API key ──▶ model=claude
+├─ Codex only: OpenAI API key ──────────────────────▶ model=codex
+└─ both side by side ───────────────────────────────▶ model=claude-or-codex
+                                                       keeps both workflows; the repository
+                                                       variable AI_REVIEW_MODEL picks one
           ▼
 Where do pull requests live?
 ├─ GitHub ──────────────────────────▶ platform=github-actions
@@ -83,6 +87,8 @@ Resolve threads a later push fixes? (github-actions)
 
 | Decision | Choice | Because | Trade-off |
 | --- | --- | --- | --- |
+| Which model runs | Asked, unless the request names an account or model | It costs money and needs a secret, and `CLAUDE.md` or `AGENTS.md` only hints at it | One question before a first setup |
+| Files per model | Only the chosen model's workflow; both with `claude-or-codex` | A repository holds nothing for a model it does not use | Adding the other model later is a re-apply |
 | Who posts comments | `post_review.py`, not the model | Same output for every model; the model job holds no write permission | One more job and an artifact per run |
 | Model output format | `review.json` checked against a schema, twice | Code validates model output before acting on it; any model can produce it | The model must follow a fixed shape |
 | Where rules come from | Base branch, restored before the model runs | A pull request cannot rewrite the rules it is reviewed by | A pull request that changes the rules is reviewed by the old ones |
@@ -97,10 +103,10 @@ Resolve threads a later push fixes? (github-actions)
 
 | Port | Adapter | Status | Notes |
 | --- | --- | --- | --- |
-| model | claude | documented | Local review verified by the behavior evals; the GitHub workflow has not run end to end |
+| model | claude | documented | The review job has run on a real repository with a subscription token; posting and the API key have not |
 | model | codex | documented | Written from the codex-action docs; not run |
 | model | claude-or-codex | documented | Claude half as above; Codex half not run |
-| platform | github-actions | documented | `post_review.py` is unit-tested against a fake API; not run on GitHub |
+| platform | github-actions | documented | The posting job is unit-tested against a fake API; it has not posted on GitHub |
 | platform | local | verified | The review skill writes review.json and review.md in the repository |
 
 ## Install
@@ -127,7 +133,8 @@ Set up AI code review on pull requests. We pay for a Claude subscription. Review
 ```
 
 The `setting-up-ai-code-review` skill inspects the repository, explains its choice per port, and
-runs the generator. The same steps by hand, from the target repository root, where `SKILL_DIR` is
+runs the generator. If the request names no AI account, it first asks which of Claude, Codex or both
+to install. The same steps by hand, from the target repository root, where `SKILL_DIR` is
 the installed `setting-up-ai-code-review` folder:
 
 ```bash
@@ -141,6 +148,12 @@ python3 "$SKILL_DIR/scripts/scaffold.py" apply --target . --use model=claude --u
 ```bash
 claude setup-token                       # prints a long-lived token for your subscription
 gh secret set CLAUDE_CODE_OAUTH_TOKEN    # paste it when asked
+```
+
+With an Anthropic API key instead of a subscription, set only this secret:
+
+```bash
+gh secret set ANTHROPIC_API_KEY          # paste the key when asked
 ```
 
 For Codex, add `OPENAI_API_KEY` as a repository or organization secret. With
@@ -201,20 +214,21 @@ To review a branch locally, ask the agent to review it against the main branch; 
 - **Model output:** `post_review.py` validates `review.json` again and rejects paths outside the
   repository. It neutralises `@mentions` and posts with event `COMMENT`, which never approves or
   blocks.
-- **Secrets:** `CLAUDE_CODE_OAUTH_TOKEN` or `OPENAI_API_KEY` live only in GitHub secrets. Pull
+- **Secrets:** `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` live only in GitHub secrets. Pull
   requests from forks receive no secrets, so the review job skips them, as it skips drafts.
 - **Codex:** `codex-action` runs with `permission-profile: ":workspace"` (no network) and its
   default `drop-sudo` safety strategy.
 
 ## Evaluation
 
-- **Behavior evals** (2026-12-24, sonnet as the agent): setup 10/18 without the skill and 18/18
-  with it; review 18/30 without and 30/30 with, including a later-push scenario that resolves fixed findings. Details are in
+- **Behavior evals** (2026-12-24, sonnet as the agent): setup 12/25 without the skill and 25/25
+  with it, including a request that names no AI account; review 18/30 without and 30/30 with, including a later-push scenario that resolves fixed findings. Details are in
   `evals/setting-up-ai-code-review/baseline.md` and `evals/reviewing-pull-requests/baseline.md`.
 - **Trigger evals:** 42 of 42 queries routed correctly over 3 runs each (20 for the setup skill,
   22 for the review skill).
 - **Real-repo trial:** the review skill was run on a 7,000-line pull request before the JSON
-  contract existed. The generated GitHub workflow has not run on a real repository.
+  contract existed. The generated Claude review job has run on real pull requests; the job that posts
+  comments has not, because it runs only once the base branch has the scaffold.
 
 ## Limitations
 
