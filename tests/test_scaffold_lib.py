@@ -118,6 +118,15 @@ class ScaffoldTest(unittest.TestCase):
         self.assertTrue((self.target / ".ci/alpha-job.yml").exists())
         self.assertIn("variable ALPHA_REGION", out)
 
+    def test_reapply_keeps_recorded_choices_and_values(self):
+        self.run_cli("apply", "--use", "model=beta", "--set", "who=team")
+        code, out = self.run_cli("apply")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.lock()["adapters"]["model"], "beta")
+        self.assertEqual((self.target / "greeting.txt").read_text(), "hello team ${{ github.token }}\n")
+        self.run_cli("apply", "--use", "model=alpha")
+        self.assertEqual(self.lock()["values"]["who"], "team")
+
     def test_check_without_lock_is_bad_input(self):
         self.assertEqual(self.run_cli("check")[0], 2)
 

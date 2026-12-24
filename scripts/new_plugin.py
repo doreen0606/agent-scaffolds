@@ -36,7 +36,11 @@ def copy_template(dest: Path, name: str) -> None:
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(source.read_text(encoding="utf-8").replace(TOKEN, name), encoding="utf-8")
-    shutil.copy2(ROOT / "lib" / "scaffold.py", dest / "skills" / f"setting-up-{name}" / "scripts" / "scaffold.py")
+    # git keeps no empty folders, so create the ones the template needs but cannot ship
+    scripts = dest / "skills" / f"setting-up-{name}" / "scripts"
+    for folder in (scripts, dest / "core"):
+        folder.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ROOT / "lib" / "scaffold.py", scripts / "scaffold.py")
 
 
 def add_to_marketplace(name: str, description: str) -> None:
