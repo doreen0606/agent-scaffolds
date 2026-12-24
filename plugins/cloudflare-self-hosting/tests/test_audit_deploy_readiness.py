@@ -29,6 +29,7 @@ def failing_checks(repo: Path) -> set[str]:
 def apply_templates(repo: Path) -> None:
     """Do what the skill's workflow does to the fixture: run the generator, then the manual edits."""
     subprocess.run([sys.executable, str(SKILL / "scripts" / "scaffold.py"), "apply", "--target", str(repo),
+                    "--use", "updates=github-actions", "--use", "provisioning=deploy-script",
                     "--set", "app_name=habit-tracker", "--set", "upstream_repo=octo/habit-tracker"],
                    check=True, capture_output=True)
     (repo / "wrangler.toml").write_text(

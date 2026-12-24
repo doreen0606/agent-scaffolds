@@ -2,6 +2,7 @@
   "status": "documented",
   "summary": "a scheduled workflow in each deployed copy merges upstream changes three-way and pushes one commit, stopping on conflicts",
   "choose_when": "deployed copies live on GitHub, which is what the Deploy button creates by default",
+  "answer": "Automatically: copies live on GitHub, and a scheduled workflow merges your changes",
   "files": {
     "templates/scripts/sync-upstream.mjs": "scripts/sync-upstream.mjs",
     "templates/tests/sync-upstream.test.mjs": "tests/sync-upstream.test.mjs",

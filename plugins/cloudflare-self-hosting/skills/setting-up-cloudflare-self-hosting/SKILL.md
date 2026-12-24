@@ -24,7 +24,7 @@ match only the plain command.
 
 ```
 - [ ] 1. Audit:      audit_deploy_readiness.py <repo>   (record FAILs)
-- [ ] 2. Choose:     scaffold.py options; one adapter per port, with the reason
+- [ ] 2. Choose:     scaffold.py options; decide every port, or ask and wait
 - [ ] 3. Generate:   scaffold.py apply --use ... --set app_name=... [--set upstream_repo=...]
 - [ ] 4. Config:     account-neutral wrangler config, secrets out of [vars], .gitignore
 - [ ] 5. Form:       package.json cloudflare.bindings descriptions and placeholders
@@ -36,10 +36,23 @@ match only the plain command.
 **1. Audit.** Run `audit_deploy_readiness.py <repo>`. Every FAIL must be fixed before the button
 is published. Read each WARN and either fix it or say why it is fine.
 
-**2. Choose.** Run `scaffold.py options` and answer with one line per port:
+**2. Choose.** Run `scaffold.py options`. For each port it prints what the port is `decided by`,
+the question to ask otherwise, and an `answer` per adapter.
+
+- A port is decided only by its `decided by` line or by an existing lock file. A default is not a
+  decision. "Make this self-hostable" does not say how copies get updates, so ask.
+- Ask about all undecided ports in one message, in the user's language: the question, then every
+  `answer` with its status and what it needs. Put the default first, marked as recommended, with
+  the reason. Say what the repository already decided for the other port. Use the runtime's
+  question tool when it has one; otherwise ask in the reply.
+- Then stop and wait. Change no file, in this step or steps 3 to 7, until the user answers. When
+  the user says to choose for them, take the recommended answers.
+- Ask only about ports, not about values a default covers.
+
+Once every port is decided, show the choice, one line per port:
 
 ```text
-updates ────── <where deployed copies live> ──────▶ <adapter> (<status>): <why>
+updates ────── <how copies get later versions> ───▶ <adapter> (<status>): <why>
 provisioning ─ <Queues or generated keys, now or later> ─▶ <adapter> (<status>): <why>
 ```
 

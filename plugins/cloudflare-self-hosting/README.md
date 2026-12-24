@@ -56,19 +56,23 @@ The setup skill then edits the files only the app knows: `wrangler.toml`, `packa
 
 ## Decision path
 
+The setup skill settles each question from the request and the repository. When neither does, for
+example after "make this self-hostable", it asks and writes nothing until it has an answer.
+
 ```text
-Where will deployed copies live?
-├─ GitHub, the Deploy button's default ───────────▶ updates=github-actions
-├─ GitLab, or deployers pull by hand ──────────────▶ updates=manual
-└─ a starting point deployers own and change ──────▶ updates=none
+How should deployed copies get your later versions?
+├─ automatically, copies live on GitHub ───────────▶ updates=github-actions
+├─ by hand, or copies live on GitLab ──────────────▶ updates=manual
+└─ not at all, deployers own their copy ───────────▶ updates=none
           ▼
-Does the app bind a Queue (now or in a planned version) or generate keys on first deploy?
+Does the app, now or in a planned version, need a Queue or a key generated on first deploy?
 ├─ yes ──▶ provisioning=deploy-script
 └─ no ───▶ provisioning=none
 ```
 
 | Decision | Choice | Because | Trade-off |
 | --- | --- | --- | --- |
+| Update path | Asked, unless the request says where copies live or how they update | The author knows how many copies to support; the repository does not show it | One question before a first setup |
 | Login | Cloudflare Access, with the JWT verified in the Worker | Per-user identity without the app storing passwords; edge config alone can be bypassed or misconfigured | Deployers must enable Access and copy two values |
 | Before setup is finished | Refuse every request (503) | A fresh copy is public until the deployer configures Access | The app looks broken until setup is done |
 | Stored credentials | AES-GCM with a deployer-generated key | The database only ever holds ciphertext | A lost key means credentials are re-entered |
@@ -137,7 +141,8 @@ python3 "$SKILL_DIR/scripts/audit_deploy_readiness.py" .     # expect 0 FAIL
 
 ## Evaluation
 
-- **Behavior evals** (2026-12-24, sonnet as the agent): 6/20 without the skill and 20/20 with it.
+- **Behavior evals** (2026-12-24, sonnet as the agent): 10/25 without the skill and 25/25 with it,
+  including a request that does not say how copies get updates.
   Details are in `evals/setting-up-cloudflare-self-hosting/baseline.md`.
 - **Trigger evals:** 20 of 20 queries routed correctly over 3 runs each.
 - **Template tests:** 49 Node tests for verification, encryption, gating, provisioning and sync.

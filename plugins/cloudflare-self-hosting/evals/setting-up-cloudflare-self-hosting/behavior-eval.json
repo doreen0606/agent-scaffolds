@@ -1,6 +1,6 @@
 [
   {
-    "query": "I want friends to be able to deploy their own copy of this habit tracker on their Cloudflare account with one click. Set the repo up for that.",
+    "query": "I want friends to be able to deploy their own copy of this habit tracker on their Cloudflare account with one click. Set the repo up for that. Their copies will live on GitHub and should pick up my later versions automatically.",
     "files": [
       "fixtures/plain-worker"
     ],
@@ -31,7 +31,7 @@
     ]
   },
   {
-    "query": "Right after someone deploys this from the Deploy button, the API is open to the whole internet until they finish setting up login. Make sure a fresh copy is never exposed, and keep local development easy.",
+    "query": "Right after someone deploys this from the Deploy button, the API is open to the whole internet until they finish setting up login. Make sure a fresh copy is never exposed, and keep local development easy. Copies live on GitHub and should get my later versions automatically.",
     "files": [
       "fixtures/plain-worker"
     ],

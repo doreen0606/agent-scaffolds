@@ -8,6 +8,16 @@
     "updates": "github-actions",
     "provisioning": "deploy-script"
   },
+  "questions": {
+    "updates": {
+      "ask": "How should deployed copies get your later versions?",
+      "decided_by": "the request says where deployed copies live, asks for a way to get updates to copies made with the Deploy button (github-actions), or says deployers own their copy; a Deploy button alone does not settle it"
+    },
+    "provisioning": {
+      "ask": "Does the app, now or in a planned version, need a Queue or a key generated on first deploy?",
+      "decided_by": "the wrangler config binds a Queue or the code generates keys (deploy-script), or the request or README says what planned versions need"
+    }
+  },
   "core": {
     "files": {
       "core/templates/src": "src",
