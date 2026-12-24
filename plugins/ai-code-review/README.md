@@ -152,12 +152,13 @@ To review a branch locally, ask the agent to review it against the main branch; 
 - **Untrusted input:** the diff, the code in the pull request, commit messages, and the model's
   output. The pull request title and body never reach the prompt.
 - **Rules:** `.agents/skills/reviewing-pull-requests`, `.agents/ai-review`, `AGENTS.md` and
-  `CLAUDE.md` are restored from the base branch before the model runs. The first pull request
-  that adds the scaffold uses its own copy, because the base branch has none.
+  `CLAUDE.md` are restored from the base branch before the model runs; the Claude action
+  restores `.claude/` itself. The first pull request that adds the scaffold is reviewed with its
+  own copy, because the base branch has none.
 - **Permissions:** the review job has `contents: read` and `pull-requests: read`, and its
   checkout stores no credentials. The Claude step uses the workflow token instead of the GitHub
-  app's token. Only the publish job has `pull-requests: write`, and it runs code from the base
-  branch.
+  app's token. Only the publish job has `pull-requests: write`, and it runs only code from the
+  base branch. Until the base branch has the publisher, it posts nothing.
 - **Model output:** `post_review.py` validates `review.json` again and rejects paths outside the
   repository. It neutralises `@mentions` and posts with event `COMMENT`, which never approves or
   blocks.
@@ -181,5 +182,7 @@ To review a branch locally, ask the agent to review it against the main branch; 
 - Every run posts a new review; earlier reviews on the same pull request stay.
 - Only GitHub has a CI adapter. Other code hosts use `local`.
 - A pull request that changes the review rules is reviewed with the base branch's rules.
+- The pull request that adds the scaffold is not posted; its review is in the `ai-review`
+  artifact of the run.
 - `codex-action` recommends running as the last step of a job; here the check and upload steps
   follow it.

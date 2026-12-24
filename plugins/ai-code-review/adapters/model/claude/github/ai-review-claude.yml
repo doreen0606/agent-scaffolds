@@ -26,12 +26,13 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
-      # The pull request must not change the rules it is reviewed by.
+      # The pull request must not change the rules it is reviewed by. The Claude action restores
+      # .claude/ from the base branch itself, and Codex does not read it.
       - name: Use the review rules from the base branch
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          for path in .agents/skills/reviewing-pull-requests .claude/skills/reviewing-pull-requests .agents/ai-review AGENTS.md CLAUDE.md; do
+          for path in .agents/skills/reviewing-pull-requests .agents/ai-review AGENTS.md CLAUDE.md; do
             if git cat-file -e "$BASE_SHA:$path" 2>/dev/null; then
               rm -rf "$path"
               git checkout "$BASE_SHA" -- "$path"
@@ -73,18 +74,25 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Use the pull request's copy if the scaffold is new in it
-        env:
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      # While the base branch has no publisher, the pull request adding the scaffold is not
+      # posted: running its copy would give pull request code a write token. Its review stays
+      # in the ai-review artifact.
+      - name: Check the base branch has the publisher
+        id: publisher
         run: |
-          for path in .github/ai-review .agents/skills/reviewing-pull-requests; do
-            [ -e "$path" ] || git checkout "$HEAD_SHA" -- "$path"
-          done
+          if [ -f .github/ai-review/post_review.py ] && [ -d .agents/skills/reviewing-pull-requests ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The base branch has no publisher yet, so this review is not posted. Download the ai-review artifact to read it."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/download-artifact@v4
+        if: steps.publisher.outputs.ready == 'true'
         with:
           name: ai-review
           path: review-output
       - name: Post the review
+        if: steps.publisher.outputs.ready == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

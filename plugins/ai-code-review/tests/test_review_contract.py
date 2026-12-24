@@ -158,13 +158,21 @@ class WorkflowTest(unittest.TestCase):
     def test_shared_steps_are_identical(self):
         self.assertEqual(self.without_model_step("claude"), self.without_model_step("codex"))
 
-    def test_review_job_restores_every_path_the_model_reads_rules_from(self):
+    def test_review_job_restores_the_rules_from_base(self):
         for model, path in self.FILES.items():
             loop = re.search(r"^          for path in (.*); do$", path.read_text(), re.M)
             self.assertIsNotNone(loop, model)
             restored = set(loop.group(1).split())
-            self.assertLessEqual({".agents/skills/reviewing-pull-requests", ".claude/skills/reviewing-pull-requests",
-                                  ".agents/ai-review", "AGENTS.md", "CLAUDE.md"}, restored, model)
+            self.assertLessEqual({".agents/skills/reviewing-pull-requests", ".agents/ai-review",
+                                  "AGENTS.md", "CLAUDE.md"}, restored, model)
+
+    def test_publish_job_never_runs_pull_request_code(self):
+        for model, path in self.FILES.items():
+            publish = path.read_text().split("\n  publish:\n", 1)[1]
+            self.assertNotIn("head.sha }}\n        run: |", publish, model)
+            self.assertNotIn('git checkout "$HEAD_SHA"', publish, model)
+            self.assertIn("ref: ${{ github.event.pull_request.base.sha }}", publish, model)
+            self.assertIn("if: steps.publisher.outputs.ready == 'true'", publish, model)
 
     def test_model_job_skips_drafts_and_forks(self):
         for model, path in self.FILES.items():
