@@ -17,6 +17,7 @@ jobs:
     # Drafts and pull requests from forks are skipped: fork runs get no secrets.
     if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository && (vars.AI_REVIEW_MODEL || '{{scaffold.default_model}}') == 'claude'
     runs-on: ubuntu-latest
+    timeout-minutes: 30  # a stuck model run would otherwise hold the job for 6 hours
     permissions:
       contents: read
       pull-requests: read
@@ -64,6 +65,7 @@ jobs:
   publish:
     needs: review
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: write

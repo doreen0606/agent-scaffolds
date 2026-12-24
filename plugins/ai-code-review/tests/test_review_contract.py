@@ -166,6 +166,11 @@ class WorkflowTest(unittest.TestCase):
             self.assertLessEqual({".agents/skills/reviewing-pull-requests", ".agents/ai-review",
                                   "AGENTS.md", "CLAUDE.md"}, restored, model)
 
+    def test_every_job_has_a_timeout(self):
+        for model, path in self.FILES.items():
+            text = path.read_text()
+            self.assertEqual(text.count("    runs-on: ubuntu-latest\n    timeout-minutes: "), 2, model)
+
     def test_publish_job_never_runs_pull_request_code(self):
         for model, path in self.FILES.items():
             publish = path.read_text().split("\n  publish:\n", 1)[1]
