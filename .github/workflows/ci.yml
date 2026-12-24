@@ -34,8 +34,8 @@ jobs:
           done
       - name: Template tests
         run: |
-          shopt -s nullglob
-          tests=(plugins/*/core/templates/tests/*.test.mjs)
+          shopt -s globstar nullglob
+          tests=(plugins/*/**/templates/tests/*.test.mjs)
           [ ${#tests[@]} -eq 0 ] && exit 0
           git config --global user.name ci
           git config --global user.email ci@example.invalid

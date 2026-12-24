@@ -23,7 +23,11 @@ Run before reporting work as done:
 python3 ci/validate_plugins.py
 python3 -m unittest discover -s tests
 for p in plugins/*/; do python3 -m unittest discover -s "$p/tests"; done
+node --test plugins/*/**/templates/tests/*.test.mjs   # plugins that ship JS or TS templates
 ```
+
+Template files a plugin generates live in `templates/` under `core/` or the adapter that owns
+them, with their tests in `templates/tests/`, laid out as they land in the target repository.
 
 After changing `lib/scaffold.py`, copy it to every `plugins/*/skills/setting-up-*/scripts/` in
 the same commit.

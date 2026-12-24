@@ -6,5 +6,5 @@ useDefault = true
 description = "intentional fake values in eval fixtures and template tests"
 paths = [
   '''plugins/[^/]+/evals/[^/]+/fixtures/''',
-  '''plugins/[^/]+/core/templates/tests/''',
+  '''plugins/[^/]+/(core|adapters/[^/]+/[^/]+)/templates/tests/''',
 ]
