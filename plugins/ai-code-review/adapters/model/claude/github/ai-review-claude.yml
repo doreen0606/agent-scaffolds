@@ -58,6 +58,28 @@ jobs:
           else
             echo "::notice::The base branch has no collector yet, so earlier findings are not checked."
           fi
+      # Adds --model and --effort only when a value is set, and only values of the expected shape,
+      # so a repository variable cannot add other arguments.
+      - name: Choose the Claude model
+        id: claude
+        env:
+          MODEL: ${{ vars.AI_REVIEW_CLAUDE_MODEL || '{{scaffold.claude_model}}' }}
+          EFFORT: ${{ vars.AI_REVIEW_CLAUDE_EFFORT || '{{scaffold.claude_effort}}' }}
+        run: |
+          args=""
+          if [ -n "$MODEL" ]; then
+            if [[ ! "$MODEL" =~ ^[A-Za-z0-9][A-Za-z0-9._@-]*$ ]]; then
+              echo "::error::The Claude model must be an alias or model name, e.g. opus."
+              exit 1
+            fi
+            args="--model $MODEL"
+          fi
+          case "$EFFORT" in
+            "") ;;
+            low|medium|high|xhigh|max) args="$args --effort $EFFORT" ;;
+            *) echo "::error::The Claude effort must be low, medium, high, xhigh or max."; exit 1 ;;
+          esac
+          echo "args=$args" >> "$GITHUB_OUTPUT"
       - name: Review with Claude
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
@@ -67,6 +89,7 @@ jobs:
           prompt: "/reviewing-pull-requests Follow .agents/ai-review/prompt.md."
           claude_args: >-
             --permission-mode default
+            ${{ steps.claude.outputs.args }}
             --allowedTools "Read,Glob,Grep,Write,Bash(git diff *),Bash(git log *),Bash(git show *),Bash(python3 .claude/skills/reviewing-pull-requests/scripts/*),Bash(python3 .agents/skills/reviewing-pull-requests/scripts/*)"
       - name: Check the review
         run: python3 .agents/skills/reviewing-pull-requests/scripts/validate_review.py review-output/review.json

@@ -70,6 +70,11 @@ Where do pull requests live?
           ▼
 Which language for findings? ──▶ --set language=en | zh-TW | ...
           ▼
+Which Claude model and effort? (claude adapters)
+├─ the account's default, the default ──▶ leave claude_model and claude_effort unset
+└─ a specific one ──────────────────────▶ --set claude_model=opus --set claude_effort=medium
+                                          AI_REVIEW_CLAUDE_MODEL, AI_REVIEW_CLAUDE_EFFORT override
+          ▼
 Resolve threads a later push fixes? (github-actions)
 ├─ yes, the default ───────────────▶ resolve_fixed=true
 └─ keep them for people to close ──▶ --set resolve_fixed=false
@@ -84,6 +89,7 @@ Resolve threads a later push fixes? (github-actions)
 | Pull request title and body | Never in the prompt | They are the easiest place to hide instructions | The reviewer does not see the author's intent |
 | Review event | `COMMENT` only | Merging stays a human decision | Findings do not block a merge on their own |
 | Switching models | A repository variable with `claude-or-codex` | No file edit when the subscription changes | Two workflow files, one of them skipped on each run |
+| Claude model and effort | Unset unless chosen; then `--model` and `--effort`, each checked against its expected shape | The account's default needs no upkeep, and a chosen model is pinned in the repository | An unset default changes when Claude Code changes it |
 | Fixed findings | The next run replies with the fixing commit, adds how when it differs from the suggestion, and resolves the thread | Authors see what closed each finding without a person tidying threads | A wrong judgment closes a thread; reopen it by hand |
 | Where generated files live | Copied into the target with a lock | Target CI needs no access to this repository; upgrades are a visible diff | Upgrades need a re-apply |
 
@@ -143,6 +149,15 @@ unset it or set `claude` to switch back:
 
 ```bash
 gh variable set AI_REVIEW_MODEL --body codex
+```
+
+To pin the Claude model and effort, add them when generating, or set repository variables, which
+take precedence:
+
+```bash
+python3 "$SKILL_DIR/scripts/scaffold.py" apply --target . --set claude_model=opus --set claude_effort=medium
+gh variable set AI_REVIEW_CLAUDE_MODEL --body opus
+gh variable set AI_REVIEW_CLAUDE_EFFORT --body medium
 ```
 
 On each later push, the review replies to each of its own open threads that the push fixed, for

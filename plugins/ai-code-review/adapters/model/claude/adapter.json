@@ -14,6 +14,14 @@
     "default_model": {
       "description": "model used while AI_REVIEW_MODEL is unset",
       "default": "claude"
+    },
+    "claude_model": {
+      "description": "Claude model for the review, an alias such as opus or sonnet or a full model name; empty uses Claude Code's default for the account. The repository variable AI_REVIEW_CLAUDE_MODEL overrides it",
+      "default": ""
+    },
+    "claude_effort": {
+      "description": "Claude effort level: low, medium, high, xhigh or max; empty uses Claude Code's default. The repository variable AI_REVIEW_CLAUDE_EFFORT overrides it",
+      "default": ""
     }
   },
   "when": {

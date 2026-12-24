@@ -5,6 +5,7 @@
 - Reviews pull requests for security flaws, leftovers and user-facing text, writing `review.json` (validated against a schema) and `review.md`.
 - Model adapters: `claude`, `codex`, and `claude-or-codex`, where the repository variable `AI_REVIEW_MODEL` picks the model.
 - On a later push, the review replies to each of its own threads the push fixed, naming the commit and how it was fixed when that differs from the suggestion, then resolves the thread. On by default; `resolve_fixed` and the repository variable `AI_REVIEW_RESOLVE_FIXED` turn it off.
+- Optional Claude model and effort: `claude_model` and `claude_effort`, or the repository variables `AI_REVIEW_CLAUDE_MODEL` and `AI_REVIEW_CLAUDE_EFFORT`. Unset, the account's default is used.
 - Every action in the generated workflows is pinned to a full commit sha.
 - The review job skips drafts and pull requests from forks and stops after 30 minutes. The publish job runs only base-branch code and posts nothing until the base branch has the publisher.
 - Platform adapters: `github-actions` (read-only model job, separate posting job with inline comments) and `local`.

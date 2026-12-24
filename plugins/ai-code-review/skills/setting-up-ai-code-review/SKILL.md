@@ -53,8 +53,11 @@ permission rules match only the plain command.
    say how to change it later. With `github-actions`, resolving fixed findings is on by default:
    on a later push the review replies to each of its own threads that the push fixed, naming
    the commit and how it was fixed when that differs, then resolves the thread. Pass
-   `--set resolve_fixed=false` only when the request asks to keep threads open. Do not stop to
-   ask about anything the defaults cover.
+   `--set resolve_fixed=false` only when the request asks to keep threads open. For Claude, the
+   model and effort stay unset, which uses Claude Code's default for the account; pass
+   `--set claude_model=<alias or name>` (for example `opus`) and
+   `--set claude_effort=<low|medium|high|xhigh|max>` only when the request names them. Do not
+   stop to ask about anything the defaults cover.
 4. **Plan, then apply.** Run
    `scaffold.py plan --target . --use model=<id> --use platform=<id> [--set KEY=VALUE]`,
    show the result, then run the same command with `apply`. When the request already states

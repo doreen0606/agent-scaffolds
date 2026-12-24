@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -151,7 +152,8 @@ class WorkflowTest(unittest.TestCase):
              "codex": PLUGIN / "adapters/model/codex/github/ai-review-codex.yml"}
 
     def without_model_step(self, model: str) -> str:
-        text = re.sub(r"      - name: Review with \w+\n(?:        .*\n)+", "", self.FILES[model].read_text())
+        text = re.sub(r"(?:      # .*\n)*      - name: (?:Review with \w+|Choose the Claude model)\n(?:        .*\n)+", "",
+                      self.FILES[model].read_text())
         text = text.replace(f"name: ai-review-{model}", "name: ai-review-MODEL")
         return text.replace(f"== '{model}'", "== 'MODEL'").replace(f"set to {model}.", "set to MODEL.")
 
@@ -176,6 +178,32 @@ class WorkflowTest(unittest.TestCase):
             publish = text.split("\n  publish:\n", 1)[1]
             self.assertIn("RESOLVE_FIXED: ${{ vars.AI_REVIEW_RESOLVE_FIXED || '{{scaffold.resolve_fixed}}' }}", publish)
             self.assertIn("extra=(--resolve", publish, model)
+
+    def test_claude_model_and_effort_are_added_only_when_set(self):
+        text = self.FILES["claude"].read_text()
+        self.assertIn("MODEL: ${{ vars.AI_REVIEW_CLAUDE_MODEL || '{{scaffold.claude_model}}' }}", text)
+        self.assertIn("EFFORT: ${{ vars.AI_REVIEW_CLAUDE_EFFORT || '{{scaffold.claude_effort}}' }}", text)
+        self.assertIn("${{ steps.claude.outputs.args }}", text)
+        for name in ("claude", "claude-or-codex"):
+            meta = json.loads((PLUGIN / "adapters" / "model" / name / "adapter.json").read_text())
+            self.assertEqual(meta["vars"]["claude_model"]["default"], "", name)
+            self.assertEqual(meta["vars"]["claude_effort"]["default"], "", name)
+
+    def test_claude_model_step_rejects_values_that_add_arguments(self):
+        text = self.FILES["claude"].read_text()
+        script = text.split("      - name: Choose the Claude model\n", 1)[1].split("        run: |\n", 1)[1]
+        script = "\n".join(line[10:] for line in script.split("\n      - ", 1)[0].splitlines())
+        cases = {("", ""): (0, ""), ("opus", "medium"): (0, "--model opus --effort medium"),
+                 ("", "high"): (0, " --effort high"), ("opus --allowedTools Bash", ""): (1, None),
+                 ("opus", "medium --x"): (1, None)}
+        for (model, effort), (code, args) in cases.items():
+            with self.subTest(model=model, effort=effort), tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp, "out")
+                result = subprocess.run(["bash", "-c", script], capture_output=True, text=True,
+                                        env={"MODEL": model, "EFFORT": effort, "GITHUB_OUTPUT": str(out), "PATH": "/usr/bin:/bin"})
+                self.assertEqual(result.returncode, code, result.stdout)
+                if args is not None:
+                    self.assertEqual(out.read_text(), f"args={args}\n")
 
     def test_every_job_has_a_timeout(self):
         for model, path in self.FILES.items():
