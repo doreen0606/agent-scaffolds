@@ -1,0 +1,9 @@
+{
+  "status": "documented",
+  "summary": "REPLACE ME: Codex reads the skills from .agents/skills directly",
+  "choose_when": "REPLACE ME: the team runs Codex",
+  "markers": ["OPENAI_API_KEY"],
+  "files": {},
+  "links": {},
+  "requires": {}
+}

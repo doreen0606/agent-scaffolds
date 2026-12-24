@@ -1,0 +1,10 @@
+{
+  "name": "agent-scaffolds",
+  "owner": {
+    "name": "doreen0606"
+  },
+  "metadata": {
+    "description": "Model-neutral workflow scaffolds for AI agents: each plugin recommends an architecture for your repository and generates it."
+  },
+  "plugins": []
+}

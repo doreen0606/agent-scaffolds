@@ -1,0 +1,9 @@
+[
+  {
+    "query": "REPLACE ME: a real setup request, phrased the way a user would type it",
+    "files": ["fixtures/REPLACE-ME"],
+    "expected_behavior": [
+      "REPLACE ME: something checkable in the final files or the reply"
+    ]
+  }
+]

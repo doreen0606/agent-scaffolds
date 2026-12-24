@@ -1,0 +1,15 @@
+{
+  "name": "__PLUGIN__",
+  "ports": {
+    "model": "How an AI runtime finds and loads the plugin's skills in the target repo",
+    "platform": "Where the workflow runs and where it publishes its result"
+  },
+  "defaults": {
+    "model": "claude",
+    "platform": "local"
+  },
+  "core": {
+    "files": {}
+  },
+  "vars": {}
+}

@@ -1,0 +1,4 @@
+[
+  {"query": "REPLACE ME: a request that should load the setup skill", "should_trigger": true},
+  {"query": "REPLACE ME: a near-miss that shares keywords but needs something else", "should_trigger": false}
+]

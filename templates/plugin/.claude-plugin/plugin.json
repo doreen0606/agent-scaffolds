@@ -1,0 +1,7 @@
+{
+  "name": "__PLUGIN__",
+  "version": "0.1.0",
+  "description": "REPLACE ME: one sentence on the workflow this plugin scaffolds into a repository.",
+  "license": "MIT",
+  "repository": "https://github.com/doreen0606/agent-scaffolds"
+}

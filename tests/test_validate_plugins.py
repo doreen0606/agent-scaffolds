@@ -1,0 +1,114 @@
+"""ci/validate_plugins.py enforces the product standard and new_plugin.py output fails it."""
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ci"))
+from plugin_builder import NAME, REPO, build_repo  # noqa: E402
+from validate_plugins import validate  # noqa: E402
+
+
+class ValidatorTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.plugin = build_repo(self.root)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def errors(self) -> str:
+        return "\n".join(validate(self.root).errors)
+
+    def edit(self, rel: str, old: str, new: str) -> None:
+        path = self.plugin / rel
+        text = path.read_text()
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new))
+
+    def test_complete_plugin_passes(self):
+        self.assertEqual(self.errors(), "")
+
+    def test_missing_readme_section(self):
+        self.edit("README.md", "## Security model", "## Safety")
+        self.assertIn("sections must be, in order", self.errors())
+
+    def test_architecture_needs_ascii_diagram(self):
+        self.edit("README.md", "```text\ncore/greeting.txt", "```\ncore/greeting.txt")
+        self.assertIn("'Architecture' needs an ASCII diagram", self.errors())
+
+    def test_support_matrix_must_match_adapter_status(self):
+        self.edit("README.md", "| model | beta | documented |", "| model | beta | verified |")
+        self.assertIn("| model | beta | documented |", self.errors())
+
+    def test_decision_history_is_rejected(self):
+        self.edit("README.md", "Writes one file", "We originally wrote two files; now it writes one file")
+        self.assertIn("reads as decision history", self.errors())
+
+    def test_quoted_history_phrase_is_allowed(self):
+        self.edit("README.md", "Writes one file", "Flags phrases such as `used to` in docs. Writes one file")
+        self.assertEqual(self.errors(), "")
+
+    def test_core_must_not_name_a_model(self):
+        (self.plugin / "core" / "greeting.txt").write_text("needs ALPHA_TOKEN\n")
+        self.assertIn("core/greeting.txt names 'ALPHA_TOKEN'", self.errors())
+
+    def test_skill_must_not_name_a_model_tool(self):
+        self.edit(f"skills/setting-up-{NAME}/SKILL.md", "Run `python3", "Call mcp__github_comment, run `python3")
+        self.assertIn("names 'mcp__'", self.errors())
+
+    def test_generator_copy_must_match_lib(self):
+        path = self.plugin / "skills" / f"setting-up-{NAME}" / "scripts" / "scaffold.py"
+        path.write_text(path.read_text() + "\n# drift\n")
+        self.assertIn("differs from lib/scaffold.py", self.errors())
+
+    def test_skill_must_beat_baseline(self):
+        self.edit(f"evals/setting-up-{NAME}/baseline.md", "| 1/3 | 3/3 |", "| 3/3 | 3/3 |")
+        self.assertIn("does not beat baseline", self.errors())
+
+    def test_unlisted_plugin_and_bad_status(self):
+        shutil.copytree(self.plugin, self.root / "plugins" / "other-flow")
+        meta = self.plugin / "adapters" / "model" / "beta" / "adapter.json"
+        meta.write_text(json.dumps({**json.loads(meta.read_text()), "status": "maybe"}))
+        errors = self.errors()
+        self.assertIn("plugins/other-flow is not listed", errors)
+        self.assertIn("status must be one of", errors)
+
+    def test_changelog_needs_current_version(self):
+        self.edit(".claude-plugin/plugin.json", '"1.0.0"', '"1.1.0"')
+        self.assertIn("'## 1.1.0' entry", self.errors())
+
+
+class NewPluginTest(unittest.TestCase):
+    def test_new_plugin_fails_until_filled_in(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for part in ("lib", "templates", "scripts", "ci", ".claude-plugin"):
+                shutil.copytree(REPO / part, root / part)
+            created = subprocess.run([sys.executable, str(root / "scripts" / "new_plugin.py"), "release-notes"],
+                                     capture_output=True, text=True)
+            self.assertEqual(created.returncode, 0, created.stderr)
+            listed = json.loads((root / ".claude-plugin" / "marketplace.json").read_text())["plugins"]
+            self.assertEqual([p["name"] for p in listed], ["release-notes"])
+            errors = "\n".join(validate(root).errors)
+            self.assertIn("template placeholder", errors)
+            self.assertIn("need at least 3", errors)
+            self.assertIn("needs a '## Scores' table row", errors)
+            self.assertNotIn("differs from lib/scaffold.py", errors)
+
+    def test_vendor_names_are_refused(self):
+        result = subprocess.run([sys.executable, str(REPO / "scripts" / "new_plugin.py"), "claude-review"],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("models are adapters", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
