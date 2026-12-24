@@ -62,8 +62,10 @@ python3 ci/run_behavior_evals.py --skill cloudflare-self-hosting --model haiku -
 Each scenario runs in two arms:
 
 - **baseline**: the agent runs with every skill disabled.
-- **skill**: the whole plugin is copied outside the work dir and the skill is linked into the
-  folder the agent reads skills from, so setup skills can reach their adapters.
+- **skill**: the whole plugin is copied into `<workdir>/.plugin-under-test/` and the skill is
+  linked into the folder the agent reads skills from, so setup skills can reach their adapters.
+  The copy stays inside the work dir because agents refuse to run scripts that resolve outside
+  it, and the judge does not see it.
 
 A judge call grades each `expected_behavior` item PASS/FAIL with evidence.
 

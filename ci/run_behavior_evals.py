@@ -3,8 +3,8 @@
 
 Evals live in plugins/<plugin>/evals/<skill>/behavior-eval.json. For each scenario and arm:
   1. copy the scenario's `files` into a fresh temp work dir
-  2. arm "skill": copy the whole plugin outside the work dir and link the skill into the
-     folder the agent reads skills from, so bundled scripts can find the plugin's files
+  2. arm "skill": copy the whole plugin into <workdir>/.plugin-under-test/ and link the skill
+     into the folder the agent reads skills from, so bundled scripts can find the plugin's files
      arm "baseline": run with every skill disabled
   3. run the agent (ci/agents.py) on the query in that dir
   4. a judge call grades every expected_behavior item PASS/FAIL against the reply + files
@@ -32,6 +32,7 @@ from model_client import ModelError, complete  # noqa: E402
 from agents import get_runner  # noqa: E402
 from plugin_meta import Plugin, Skill, find_skill  # noqa: E402
 
+PLUGIN_COPY = ".plugin-under-test"   # left out of the judge's snapshot
 SNAPSHOT_FILE_LIMIT = 60             # keep the judge prompt bounded on large fixtures
 # Per-file cap must exceed typical template sizes: at 6 KB the judge missed logic deep in a
 # 13 KB script and failed correct work. The total budget keeps the prompt well under context.
@@ -94,7 +95,8 @@ def prepare_workdir(plugin: Plugin, skill: Skill, scenario: dict, arm: str, runn
         else:
             shutil.copy2(source, workdir / source.name)
     if arm == "skill":
-        installed = Path(tempfile.mkdtemp(prefix="plugin-")) / plugin.name
+        # Inside the work dir: agents refuse to run scripts that resolve outside it.
+        installed = workdir / PLUGIN_COPY / plugin.name
         shutil.copytree(plugin.path, installed, ignore=shutil.ignore_patterns("evals", "tests", "__pycache__"))
         link = workdir / runner.skills_dir / skill.name
         link.parent.mkdir(parents=True, exist_ok=True)
@@ -102,9 +104,11 @@ def prepare_workdir(plugin: Plugin, skill: Skill, scenario: dict, arm: str, runn
     return workdir
 
 
-def snapshot(workdir: Path) -> str:
+def snapshot(workdir: Path, hidden: tuple[Path, ...] = ()) -> str:
+    """Every file the agent left, except the skill under test and the plugin copy behind it."""
+    hidden = (workdir / PLUGIN_COPY, *(workdir / h for h in hidden))
     files = [p for p in sorted(workdir.rglob("*"))
-             if p.is_file() and not {".claude", ".agents"}.intersection(p.relative_to(workdir).parts[:1])]
+             if p.is_file() and not any(p == h or h in p.parents for h in hidden)]
     parts = []
     budget = SNAPSHOT_TOTAL_BYTES
     for path in files[:SNAPSHOT_FILE_LIMIT]:
@@ -125,10 +129,11 @@ def snapshot(workdir: Path) -> str:
     return "\n".join(parts) or "<no files>"
 
 
-def grade(scenario: dict, reply: str, workdir: Path, args: argparse.Namespace) -> tuple[list[bool], list[str]]:
+def grade(scenario: dict, reply: str, workdir: Path, args: argparse.Namespace,
+          hidden: tuple[Path, ...] = ()) -> tuple[list[bool], list[str]]:
     criteria = scenario["expected_behavior"]
     prompt = JUDGE_PROMPT.format(
-        query=scenario["query"], reply=reply[:8000], snapshot=snapshot(workdir),
+        query=scenario["query"], reply=reply[:8000], snapshot=snapshot(workdir, hidden),
         criteria="\n".join(f"{i}. {c}" for i, c in enumerate(criteria, 1)),
     )
     raw = complete(prompt, backend=args.backend, model=args.judge_model, max_tokens=2000)
@@ -146,7 +151,7 @@ def run_arm(plugin: Plugin, skill: Skill, scenario: dict, arm: str, args: argpar
     workdir = prepare_workdir(plugin, skill, scenario, arm, runner)
     try:
         reply = runner.run(workdir, scenario["query"], with_skill=arm == "skill", model=args.model, bare=args.bare)
-        result.passed, result.evidence = grade(scenario, reply, workdir, args)
+        result.passed, result.evidence = grade(scenario, reply, workdir, args, (runner.skills_dir / skill.name,))
     except (ModelError, subprocess.TimeoutExpired) as exc:
         result.error = str(exc)
     finally:
