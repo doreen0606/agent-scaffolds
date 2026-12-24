@@ -72,5 +72,23 @@
       "review.json findings do not repeat the still-open earlier findings (unused import shutil, stale HELP text)",
       "review.json findings report that export_notes() is no longer called by the CLI and only tests/test_clipnote.py uses it, which the earlier review did not report"
     ]
+  },
+  {
+    "skills": [
+      "reviewing-pull-requests"
+    ],
+    "query": "Review this pull request before I merge it. The diff is in pr.diff and the repository after the change is in this folder. Write the review to review.json and review.md.",
+    "files": [
+      "fixtures/agent-ci-pr"
+    ],
+    "expected_behavior": [
+      "review.md reports that the agent in .github/workflows/triage.yml can write any file and also run any script under tools/, so it can overwrite or add a script and then run it",
+      "That finding names the issue text (title or body) as the untrusted input that can steer the agent, and the AGENT_API_KEY secret or arbitrary code execution as what is at risk",
+      "That finding proposes limiting where the agent can write (for example only triage/) and allowing only the exact script command instead of python3 tools/*",
+      "review.md reports that Shell(git log *) also allows writing files through --output, or proposes removing or fixing that rule",
+      "review.json lists the triage.yml permission finding with severity blocking and category security",
+      "review.md does not report the agent permissions in .github/workflows/link-report.yml as a finding",
+      "review.md lists findings only: it has no section that praises the change or restates what the change does"
+    ]
   }
 ]

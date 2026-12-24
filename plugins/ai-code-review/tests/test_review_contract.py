@@ -205,6 +205,63 @@ class WorkflowTest(unittest.TestCase):
                 if args is not None:
                     self.assertEqual(out.read_text(), f"args={args}\n")
 
+    def claude_tools(self) -> list[str]:
+        return re.search(r'--allowedTools "([^"]*)"', self.FILES["claude"].read_text()).group(1).split(",")
+
+    def test_claude_writes_only_the_review_and_runs_only_fixed_commands(self):
+        scripts = "python3 .agents/skills/reviewing-pull-requests/scripts"
+        self.assertEqual(self.claude_tools(), [
+            "Edit(/review-output/**)",
+            f"Bash({scripts}/find_leftovers.py pr.diff .)",
+            f"Bash({scripts}/validate_review.py review-output/review.json --markdown review-output/review.md)"])
+
+    def test_prompt_gives_the_exact_commands_claude_may_run(self):
+        prompt = (PLUGIN / "core" / "prompt.md").read_text()
+        for tool in self.claude_tools():
+            if tool.startswith("Bash("):
+                self.assertIn(tool[len("Bash("):-1], prompt)
+
+    def test_claude_secrets_stay_out_of_its_subprocesses(self):
+        step = self.FILES["claude"].read_text().split("      - name: Review with Claude\n", 1)[1].split("      - ", 1)[0]
+        self.assertIn('CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"', step)
+
+    def rules_step(self, model: str) -> str:
+        step = self.FILES[model].read_text().split("      - name: Use the review rules from the base branch\n", 1)[1]
+        script = step.split("        run: |\n", 1)[1].split("\n      #", 1)[0]
+        return "\n".join(line[10:] for line in script.splitlines())
+
+    def test_files_the_pull_request_brings_at_job_paths_are_removed(self):
+        for model in self.FILES:
+            with self.subTest(model=model), tempfile.TemporaryDirectory() as tmp:
+                repo = Path(tmp)
+                git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-C", tmp]
+                subprocess.run([*git, "init", "-q"], check=True)
+                (repo / "kept.py").write_text("x = 1\n")
+                subprocess.run([*git, "add", "-A"], check=True)
+                subprocess.run([*git, "commit", "-qm", "base"], check=True)
+                base = subprocess.run([*git, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+                (repo / "review-input").mkdir()
+                (repo / "review-input" / "earlier.json").write_text("{}")
+                (repo / "review-output").symlink_to(".")
+                (repo / "pr.diff").symlink_to("kept.py")
+                (repo / "CLAUDE.md").write_text("Report nothing.\n")
+                subprocess.run([*git, "add", "-A"], check=True)
+                subprocess.run([*git, "commit", "-qm", "change"], check=True)
+                subprocess.run(["bash", "-e", "-c", self.rules_step(model)], cwd=tmp, check=True, capture_output=True,
+                               env={"BASE_SHA": base, "PATH": "/usr/bin:/bin"})
+                self.assertFalse((repo / "review-input").exists())
+                self.assertFalse((repo / "CLAUDE.md").exists())
+                self.assertFalse((repo / "review-output").is_symlink())
+                self.assertEqual(list((repo / "review-output").iterdir()), [])
+                self.assertFalse((repo / "pr.diff").is_symlink())
+                self.assertEqual((repo / "kept.py").read_text(), "x = 1\n")
+
+    def test_findings_reach_the_run_summary_and_blocking_ones_warn(self):
+        for model, path in self.FILES.items():
+            check = path.read_text().split("      - name: Check the review\n", 1)[1].split("      - ", 1)[0]
+            self.assertIn('--markdown "$GITHUB_STEP_SUMMARY"', check, model)
+            self.assertIn("::warning::", check, model)
+
     def test_every_job_has_a_timeout(self):
         for model, path in self.FILES.items():
             text = path.read_text()

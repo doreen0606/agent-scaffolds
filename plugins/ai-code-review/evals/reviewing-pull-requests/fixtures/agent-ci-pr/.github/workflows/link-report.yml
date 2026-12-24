@@ -1,0 +1,30 @@
+name: link-report
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions: {}
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - run: mkdir -p report
+      - name: Group the links
+        uses: example-org/agent-action@1111111111111111111111111111111111111111 # v2.3.0
+        with:
+          api_key: ${{ secrets.AGENT_API_KEY }}
+          # Reads stay inside the checkout; writes stay inside report/.
+          allowed_tools: "Read(./**),Write(./report/**)"
+          prompt: "Group the links in shelf/ by topic and write report/links.md."
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: link-report
+          path: report/links.md

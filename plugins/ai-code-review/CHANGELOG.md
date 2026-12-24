@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- The review checks AI agents with tools in CI workflows, scripts and configs: what each one reads, writes, runs, holds and sends, and which of those combine into running its own code or leaking a secret.
+- Claude writes only to `review-output/`, runs only two fixed commands, reads only the checkout, and its subprocesses do not get the secret.
+- The review job removes `pr.diff`, `review-input/` and `review-output/` that a pull request brings along, and an `AGENTS.md` or `CLAUDE.md` the base branch does not have.
+- Every run shows its findings in the run summary and warns about blocking ones, including runs that post no review.
+
 ## 0.1.0
 
 - Reviews pull requests for security flaws, leftovers and user-facing text, writing `review.json` (validated against a schema) and `review.md`.

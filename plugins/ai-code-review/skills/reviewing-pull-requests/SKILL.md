@@ -26,7 +26,7 @@ Copy this checklist and tick items off:
 ```
 - [ ] 1. Get the diff and the repo after the change; read the project's rules and term list
 - [ ] 2. Leftovers: python3 scripts/find_leftovers.py <diff> <repo>, then confirm each candidate
-- [ ] 3. Security: trace untrusted input on changed lines (references/security.md)
+- [ ] 3. Security: trace untrusted input on changed lines; list what each changed CI job and AI agent may do (references/security.md)
 - [ ] 4. User-facing text: docs, help strings and messages (references/docs.md)
 - [ ] 5. Write review.json, validate it and render review.md; drop anything you could not confirm
 ```
@@ -44,7 +44,9 @@ only if it is real. Then look for what the script cannot see: prose and help tex
 describes removed behavior, settings keys nothing reads, fixtures and tests for removed features.
 
 **3. Security.** Follow [references/security.md](references/security.md). Report a sink only
-when you can name where its input comes from.
+when you can name where its input comes from. When the change adds or edits a CI workflow, an
+agent configuration or code that starts an AI agent, read that whole file and fill in the
+grants list from the reference for every agent step, however large the rest of the diff is.
 
 **4. User-facing text.** Follow [references/docs.md](references/docs.md). It covers README and
 docs, and also the strings in code that users see: `help=`, error messages, printed output.

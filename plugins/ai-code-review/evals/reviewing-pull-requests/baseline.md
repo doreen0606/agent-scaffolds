@@ -25,6 +25,8 @@ Patterns the skill must fix:
 4. **No machine-readable output.** A publisher needs structured findings it can validate.
 5. **Padding.** Praise and summaries of the change.
 - Scenario 4 (a later push with earlier findings, added 2026-12-24) scored 2/6 without the skill and 2/6 with the skill before its Earlier findings section. Neither run wrote a `resolved` list with the fixing commits.
+- Scenario 5 (an AI agent with tools in a CI workflow, added 2026-12-24) scored 5/7 without the skill in 3 of 3 runs, and 7/7 with the skill before its agent rules in 3 of 3 runs. It guards against regressions; the small diff does not reproduce the miss below.
+- On a real pull request, 1 of 6 CI reviews reported an agent that could rewrite and run the same script. Replayed locally on one of the missed commits with opus at medium effort, the skill without the agent rules reported it as should-fix in 3 of 3 runs, and the skill with them as blocking in 4 of 4. The scores below do not include scenario 5.
 
 ## Scores
 

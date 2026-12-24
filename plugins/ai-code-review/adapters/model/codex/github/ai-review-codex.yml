@@ -37,12 +37,16 @@ jobs:
             if git cat-file -e "$BASE_SHA:$path" 2>/dev/null; then
               rm -rf "$path"
               git checkout "$BASE_SHA" -- "$path"
+            elif [ "$path" = AGENTS.md ] || [ "$path" = CLAUDE.md ]; then
+              rm -rf "$path"  # the base branch has none, so a pull request cannot add review rules
             else
               echo "::notice::$path is new in this pull request, so its own copy is used"
             fi
           done
+          # A pull request can bring its own files or links at these paths.
+          rm -rf pr.diff review-input review-output
           git diff "$BASE_SHA...HEAD" > pr.diff
-          mkdir -p review-output
+          mkdir review-output
       # Runs only the base branch's collector: a later step of this job holds the model's secret.
       - name: Collect the open findings of earlier reviews
         if: (vars.AI_REVIEW_RESOLVE_FIXED || '{{scaffold.resolve_fixed}}') == 'true'
@@ -66,7 +70,12 @@ jobs:
           permission-profile: ":workspace"
           prompt: "$reviewing-pull-requests Follow .agents/ai-review/prompt.md."
       - name: Check the review
-        run: python3 .agents/skills/reviewing-pull-requests/scripts/validate_review.py review-output/review.json
+        run: |
+          python3 .agents/skills/reviewing-pull-requests/scripts/validate_review.py review-output/review.json --markdown "$GITHUB_STEP_SUMMARY"
+          blocking=$(jq '[.findings[] | select(.severity == "blocking")] | length' review-output/review.json)
+          if [ "$blocking" -gt 0 ]; then
+            echo "::warning::The review has $blocking blocking finding(s). Read them in the summary of this run."
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ai-review

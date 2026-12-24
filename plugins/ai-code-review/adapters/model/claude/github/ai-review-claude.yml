@@ -37,12 +37,16 @@ jobs:
             if git cat-file -e "$BASE_SHA:$path" 2>/dev/null; then
               rm -rf "$path"
               git checkout "$BASE_SHA" -- "$path"
+            elif [ "$path" = AGENTS.md ] || [ "$path" = CLAUDE.md ]; then
+              rm -rf "$path"  # the base branch has none, so a pull request cannot add review rules
             else
               echo "::notice::$path is new in this pull request, so its own copy is used"
             fi
           done
+          # A pull request can bring its own files or links at these paths.
+          rm -rf pr.diff review-input review-output
           git diff "$BASE_SHA...HEAD" > pr.diff
-          mkdir -p review-output
+          mkdir review-output
       # Runs only the base branch's collector: a later step of this job holds the model's secret.
       - name: Collect the open findings of earlier reviews
         if: (vars.AI_REVIEW_RESOLVE_FIXED || '{{scaffold.resolve_fixed}}') == 'true'
@@ -82,6 +86,8 @@ jobs:
           echo "args=$args" >> "$GITHUB_OUTPUT"
       - name: Review with Claude
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        env:
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"  # commands Claude starts do not get the secret
         with:
           # One of the two: a subscription token or an API key. The unset one is empty and ignored.
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -89,12 +95,20 @@ jobs:
           # The workflow token, limited to this job's read permissions, instead of the app's token.
           github_token: ${{ github.token }}
           prompt: "/reviewing-pull-requests Follow .agents/ai-review/prompt.md."
+          # Text in the pull request can try to steer Claude, so it writes only to review-output/ and runs
+          # only these two commands. Reads inside the checkout need no rule; a bare Read rule would also
+          # open files outside it, such as /proc, where the secret is.
           claude_args: >-
             --permission-mode default
             ${{ steps.claude.outputs.args }}
-            --allowedTools "Read,Glob,Grep,Write,Bash(git diff *),Bash(git log *),Bash(git show *),Bash(python3 .claude/skills/reviewing-pull-requests/scripts/*),Bash(python3 .agents/skills/reviewing-pull-requests/scripts/*)"
+            --allowedTools "Edit(/review-output/**),Bash(python3 .agents/skills/reviewing-pull-requests/scripts/find_leftovers.py pr.diff .),Bash(python3 .agents/skills/reviewing-pull-requests/scripts/validate_review.py review-output/review.json --markdown review-output/review.md)"
       - name: Check the review
-        run: python3 .agents/skills/reviewing-pull-requests/scripts/validate_review.py review-output/review.json
+        run: |
+          python3 .agents/skills/reviewing-pull-requests/scripts/validate_review.py review-output/review.json --markdown "$GITHUB_STEP_SUMMARY"
+          blocking=$(jq '[.findings[] | select(.severity == "blocking")] | length' review-output/review.json)
+          if [ "$blocking" -gt 0 ]; then
+            echo "::warning::The review has $blocking blocking finding(s). Read them in the summary of this run."
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ai-review

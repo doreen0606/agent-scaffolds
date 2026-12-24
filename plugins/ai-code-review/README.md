@@ -24,13 +24,14 @@ a line and a concrete fix.
  ┌─ job: review ─────────────── permissions: contents read, pull-requests read ─┐
  │ checkout PR head (no stored credentials)                                     │
  │ restore .agents/ rules, .github/ai-review, AGENTS.md, CLAUDE.md from base    │
+ │ drop any pr.diff, review-input/, review-output/ the pull request brings      │
  │ git diff base...head > pr.diff                                               │
  │ collect_earlier.py (base copy): its open threads + commits since ──▶         │
  │   review-input/earlier.json                                                  │
  │ model adapter: claude-code-action  │  codex-action                           │
  │   └─ reviewing-pull-requests skill + .agents/ai-review/prompt.md             │
  │        └─ review-output/review.json: findings + resolved ──▶ validate        │
- │ upload artifact                                                              │
+ │ run summary + a warning for blocking findings, upload artifact               │
  └──────────────────────────────────────────────────────────────────────────────┘
         │ review.json (untrusted data)
         ▼
@@ -216,6 +217,13 @@ To review a branch locally, ask the agent to review it against the main branch; 
   blocks.
 - **Secrets:** `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` live only in GitHub secrets. Pull
   requests from forks receive no secrets, so the review job skips them, as it skips drafts.
+- **Claude's tools:** it writes only to `review-output/` and runs only `find_leftovers.py` and
+  `validate_review.py` with fixed arguments, so it cannot change a script and then run it. It
+  reads only the checkout, and `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` keeps the secret out of the
+  commands it starts.
+- **Who can still reach the secret:** anyone who can push a branch to the repository can edit the
+  workflow itself, because GitHub runs the pull request's copy of it. Give push access only to
+  people trusted with the secret.
 - **Codex:** `codex-action` runs with `permission-profile: ":workspace"` (no network) and its
   default `drop-sudo` safety strategy.
 
@@ -235,7 +243,7 @@ To review a branch locally, ask the agent to review it against the main branch; 
 - Every run posts a new review; findings still open from earlier runs are not repeated in it.
 - Only GitHub has a CI adapter. Other code hosts use `local`.
 - A pull request that changes the review rules is reviewed with the base branch's rules.
-- The pull request that adds the scaffold is not posted; its review is in the `ai-review`
-  artifact of the run.
+- The review of the pull request that adds the scaffold is not posted; it is in the run's summary
+  and `ai-review` artifact.
 - `codex-action` recommends running as the last step of a job; here the check and upload steps
   follow it.
