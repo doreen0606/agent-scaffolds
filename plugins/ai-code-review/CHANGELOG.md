@@ -3,7 +3,7 @@
 ## 0.2.6
 
 - The setup script refuses to write, remove or check any path outside the target repository, whether the lock file names it or a linked folder leads there.
-- A generated file that was replaced by a link is a conflict; `--force` replaces the link and leaves the file it points to unchanged.
+- A generated file that was replaced by a link to different content is a conflict; `--force` replaces the link and leaves the file it points to unchanged.
 - The leftover finder ignores links and diff paths that lead outside the repository, so a pull request cannot bring other files into its review.
 
 ## 0.2.5
