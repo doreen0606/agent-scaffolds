@@ -94,6 +94,7 @@ jobs:
           esac
           echo "args=$args" >> "$GITHUB_OUTPUT"
       - name: Review with Claude
+        id: review
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         env:
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"  # commands Claude starts do not get the secret
@@ -107,10 +108,13 @@ jobs:
           # Text in the pull request can try to steer Claude, so it writes only to review-output/ and runs
           # only these two commands. Reads inside the checkout need no rule; a bare Read rule would also
           # open files outside it, such as /proc, where the secret is.
+          # The action stops at Claude's first result, so nothing may keep working in the background:
+          # Agent and Workflow start subagents that can finish after it.
           claude_args: >-
             --permission-mode default
             ${{ steps.claude.outputs.args }}
             --allowedTools "Edit(/review-output/**),Bash(python3 .agents/skills/reviewing-pull-requests/scripts/find_leftovers.py pr.diff .),Bash(python3 .agents/skills/reviewing-pull-requests/scripts/validate_review.py review-output/review.json --markdown review-output/review.md)"
+            --disallowedTools "Agent,Workflow"
       - name: Check the review
         run: |
           python3 .agents/skills/reviewing-pull-requests/scripts/validate_review.py review-output/review.json --markdown "$GITHUB_STEP_SUMMARY"
@@ -118,6 +122,28 @@ jobs:
           if [ "$blocking" -gt 0 ]; then
             echo "::warning::The review has $blocking blocking finding(s). Read them in the summary of this run."
           fi
+      # The action hides Claude's messages. This prints only counts and tool names, never text or
+      # tool input, because the log of a public repository is public.
+      - name: Describe the failed Claude run
+        if: failure()
+        env:
+          EXECUTION_FILE: ${{ steps.review.outputs.execution_file }}
+        run: |
+          if [ -s review-output/review.json ]; then echo "review.json written: yes"; else echo "review.json written: no"; fi
+          if [ ! -s "$EXECUTION_FILE" ]; then
+            echo "Claude left no execution log."
+            exit 0
+          fi
+          jq -r '
+            def names: map(if type == "string" and test("\\A[A-Za-z0-9_-]+\\z") then . else "other" end)
+              | group_by(.) | map("\(.[0]) \(length)") | if length == 0 then "none" else join(", ") end;
+            def tasks($kind): map(select(.type == "system" and .subtype == $kind)) | length;
+            (map(select(.type == "result")) | last // {}) as $result
+            | "result: \([$result.subtype // "none"] | names | sub(" 1$"; "")), \($result.num_turns // 0 | tonumber) turns",
+              "tools used: \([.[] | select(.type == "assistant") | .message.content[]? | select(.type == "tool_use") | .name] | names)",
+              "tools denied: \([$result.permission_denials[]?.tool_name] | names)",
+              "background tasks: \(tasks("task_started")) started, \(tasks("task_notification")) finished"
+          ' "$EXECUTION_FILE" 2>/dev/null || echo "The execution log could not be read."
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ai-review

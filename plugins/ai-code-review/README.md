@@ -226,7 +226,10 @@ To review a branch locally, ask the agent to review it against the main branch; 
 - **Claude's tools:** it writes only to `review-output/` and runs only `find_leftovers.py` and
   `validate_review.py` with fixed arguments, so it cannot change a script and then run it. It
   reads only the checkout, and `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` keeps the secret out of the
-  commands it starts.
+  commands it starts. `Agent` and `Workflow` are disabled: the Claude action stops at the first
+  result, which can come before background agents finish.
+- **Failed Claude runs:** the job log shows only counts and tool names, never message text or tool
+  input, because the log of a public repository is public.
 - **Who can still reach the secret:** anyone who can push a branch to the repository can edit the
   workflow itself, because GitHub runs the pull request's copy of it. Give push access only to
   people trusted with the secret.
