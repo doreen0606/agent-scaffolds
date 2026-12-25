@@ -11,6 +11,11 @@
       "name": "ai-code-review",
       "source": "./plugins/ai-code-review",
       "description": "AI review of pull requests for security, leftovers and user-facing text, with the model (Claude, Codex) and the platform (GitHub Actions, local) as swappable adapters."
+    },
+    {
+      "name": "guided-cli",
+      "source": "./plugins/guided-cli",
+      "description": "Terminal interfaces that guide the user: arrow-key menus, clear color and boxes, next steps, errors with a fix, short commands and several languages, with a dependency-free Python kit and a check for any CLI."
     }
   ]
 }

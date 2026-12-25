@@ -1,0 +1,7 @@
+{
+  "name": "tripnote",
+  "version": "0.3.0",
+  "type": "module",
+  "bin": {"tripnote": "src/cli.js"},
+  "dependencies": {"@clack/prompts": "^0.7.0", "commander": "^12.0.0"}
+}

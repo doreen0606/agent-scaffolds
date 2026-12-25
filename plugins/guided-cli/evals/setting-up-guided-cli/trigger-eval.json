@@ -1,0 +1,21 @@
+[
+  {"query": "set up a terminal UI kit in this Python CLI: menus, boxes, colors", "should_trigger": true},
+  {"query": "add arrow-key menus and nice error messages to my command line tool, no dependencies please", "should_trigger": true},
+  {"query": "幫這個 repo 的 CLI 加上互動式選單、顏色和方框", "should_trigger": true},
+  {"query": "scaffold the interface layer for our new CLI", "should_trigger": true},
+  {"query": "make our CLI speak English and Traditional Chinese", "should_trigger": true},
+  {"query": "add a CI check that every command of our CLI has working help and no tracebacks", "should_trigger": true},
+  {"query": "upgrade the guided-cli scaffold in this repo", "should_trigger": true},
+  {"query": "check whether anyone hand-edited the generated terminal kit", "should_trigger": true},
+  {"query": "我們的 CLI 很陽春，幫我建立一套統一的終端機介面元件", "should_trigger": true},
+  {"query": "switch this CLI from single-language to a translation catalog", "should_trigger": true},
+  {"query": "bootstrap a guided command line interface with setup prompts and next-step hints", "should_trigger": true},
+  {"query": "build a React dashboard with menus and colored boxes", "should_trigger": false},
+  {"query": "set up AI code review on our pull requests", "should_trigger": false},
+  {"query": "write a bash script that renames all my photos by date", "should_trigger": false},
+  {"query": "what does [y/N] mean in this prompt?", "should_trigger": false},
+  {"query": "customize my zsh prompt colors", "should_trigger": false},
+  {"query": "add i18n to our Next.js website", "should_trigger": false},
+  {"query": "install the GitHub CLI and log me in", "should_trigger": false},
+  {"query": "publish this CLI to PyPI", "should_trigger": false}
+]

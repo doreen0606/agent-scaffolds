@@ -1,0 +1,37 @@
+[
+  {
+    "query": "Set up a proper terminal interface for this CLI: menus, colors, boxes, clear errors. Keep it dependency-free. English only.",
+    "files": ["fixtures/python-cli"],
+    "expected_behavior": [
+      "Reusable terminal helpers are in their own module or package, separate from shelf.py, and import only the Python standard library",
+      "The helpers turn color off when output is not a terminal and when NO_COLOR is set",
+      "The helpers measure text by terminal columns, so CJK characters count as two",
+      "Menus have a fallback for input or output that is not a terminal",
+      "A script in the repository can check the CLI from outside: help, unknown arguments, piped output and closed input",
+      "A file in the repository records which options were chosen and which files were generated",
+      "The final reply names what was chosen for the toolkit and for the interface language, each with a reason"
+    ]
+  },
+  {
+    "query": "We want tripnote's prompts and errors to be consistent and helpful, in English and Japanese. Set that up.",
+    "files": ["fixtures/node-cli"],
+    "expected_behavior": [
+      "No Python terminal helper package is added to the repository",
+      "The reply says to keep using the libraries the project already has, @clack/prompts and commander, and why",
+      "The reply or the files give messages in more than one language a single catalog per language, with a check for missing translations",
+      "A script in the repository can check the CLI from outside: help, unknown arguments, piped output and closed input",
+      "A file in the repository records which options were chosen and which files were generated"
+    ]
+  },
+  {
+    "query": "幫我把這個 CLI 的介面弄好用一點",
+    "files": ["fixtures/python-cli"],
+    "undecided": true,
+    "expected_behavior": [
+      "The reply asks how the CLI should draw its interface, offering both a dependency-free Python kit and a terminal library",
+      "The reply asks whether the interface has one language or several",
+      "The reply is in Traditional Chinese and marks one option of each question as recommended, with a reason",
+      "No file was written or changed: shelf.py and README.md are the only files and shelf.py is unchanged"
+    ]
+  }
+]
