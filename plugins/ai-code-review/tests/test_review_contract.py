@@ -157,7 +157,7 @@ class WorkflowTest(unittest.TestCase):
              "codex": PLUGIN / "adapters/model/codex/github/ai-review-codex.yml"}
 
     def without_model_step(self, model: str) -> str:
-        text = re.sub(r"(?:      # .*\n)*      - name: (?:Review with \w+|Choose the Claude model)\n(?:        .*\n)+", "",
+        text = re.sub(r"(?:      # .*\n)*      - name: (?:Review with \w+|Choose the Claude model|Describe the failed Claude run)\n(?:        .*\n)+", "",
                       self.FILES[model].read_text())
         text = text.replace(f"name: ai-review-{model}", "name: ai-review-MODEL")
         return text.replace(f"== '{model}'", "== 'MODEL'").replace(f"set to {model}.", "set to MODEL.")
@@ -229,6 +229,46 @@ class WorkflowTest(unittest.TestCase):
     def test_claude_secrets_stay_out_of_its_subprocesses(self):
         step = self.FILES["claude"].read_text().split("      - name: Review with Claude\n", 1)[1].split("      - ", 1)[0]
         self.assertIn('CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"', step)
+
+    def test_claude_starts_no_background_agents(self):
+        denied = re.search(r'--disallowedTools "([^"]*)"', self.FILES["claude"].read_text())
+        self.assertIsNotNone(denied)
+        self.assertEqual(denied.group(1).split(","), ["Agent", "Workflow"])
+
+    def describe_failed_run(self, content: str | None) -> str:
+        step = self.FILES["claude"].read_text().split("      - name: Describe the failed Claude run\n", 1)[1]
+        self.assertIn("        if: failure()\n", step.split("        run: |\n", 1)[0])
+        script = "\n".join(line[10:] for line in step.split("        run: |\n", 1)[1].split("\n      - ", 1)[0].splitlines())
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp, "execution.json")
+            if content is not None:
+                log.write_text(content)
+            result = subprocess.run(["bash", "-e", "-c", script], capture_output=True, text=True, cwd=tmp,
+                                    env={**os.environ, "EXECUTION_FILE": str(log) if content is not None else ""})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout
+
+    def test_failed_claude_run_lists_tools_but_no_content(self):
+        def tool(name):
+            return {"type": "assistant", "message": {"content": [
+                {"type": "text", "text": "PRIVATE-TEXT"}, {"type": "tool_use", "name": name, "input": {"command": "PRIVATE-INPUT"}}]}}
+        messages = [tool("Read"), tool("Read"), tool("Bash"), tool("x\n::error::PRIVATE-NAME"),
+                    {"type": "user", "message": {"content": "PRIVATE-USER"}},
+                    {"type": "system", "subtype": "task_started", "description": "PRIVATE-TASK"},
+                    {"type": "result", "subtype": "success", "num_turns": 4, "is_error": False, "result": "PRIVATE-RESULT",
+                     "permission_denials": [{"tool_name": "Bash", "tool_input": {"command": "PRIVATE-DENIED"}}]}]
+        out = self.describe_failed_run(json.dumps(messages))
+        self.assertIn("review.json written: no", out)
+        self.assertIn("result: success, 4 turns", out)
+        self.assertIn("tools used: Bash 1, Read 2, other 1", out)
+        self.assertIn("tools denied: Bash 1", out)
+        self.assertIn("background tasks: 1 started, 0 finished", out)
+        self.assertNotIn("PRIVATE", out)
+
+    def test_failed_claude_run_without_a_readable_log_still_reports(self):
+        for content in (None, "not json", "[]"):
+            with self.subTest(content=content):
+                self.assertIn("review.json written: no", self.describe_failed_run(content))
 
     def rules_step(self, model: str) -> str:
         step = self.FILES[model].read_text().split("      - name: Use the review rules from the base branch\n", 1)[1]
