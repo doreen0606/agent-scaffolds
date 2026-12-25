@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.5
+
+- The generated workflows use `upload-artifact` v7.0.2 and `download-artifact` v8.0.2, which run on Node.js 24. Self-hosted runners need Actions Runner 2.327.1 or later.
+
 ## 0.2.4
 
 - When GitHub refuses an inline position, the review summary says that its findings have no inline comment.
