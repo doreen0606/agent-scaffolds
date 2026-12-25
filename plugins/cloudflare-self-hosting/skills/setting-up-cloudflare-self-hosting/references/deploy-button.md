@@ -33,7 +33,7 @@
 
 | Gap | Consequence | Fix |
 | --- | --- | --- |
-| Does not copy `.github/workflows` (observed by taiwan-fin-hub; the docs don't mention workflows) | Deployed copies never get updates | Ship the workflow at `deploy/github/` and tell deployers to install it ([upstream-sync.md](upstream-sync.md)) |
+| Does not copy `.github/workflows` (observed behavior; the docs don't mention workflows) | Deployed copies never get updates | Ship the workflow at `deploy/github/` and tell deployers to install it ([upstream-sync.md](upstream-sync.md)) |
 | Provisions resources **only at first deploy**; later pushes are just rebuilds | A copy that updates to a version adding a new Queue fails with "Queue does not exist" | A `prebuild` hook that creates missing resources inside Workers Builds (`scripts/prepare-build.mjs`, written with `provisioning=deploy-script`) |
 | Does not enable Cloudflare Access | The `workers.dev` URL is public | App fails closed until Access is configured, plus a README step to switch the URL to Restricted |
 | Does not let a field stay empty | Deployers must type something into fields they can't fill yet | Pre-fill with non-sensitive placeholders the app treats as "not configured" |

@@ -54,6 +54,9 @@ tests/deploy.test.mjs                                   provisioning=deploy-scri
 The setup skill then edits the files only the app knows: `wrangler.toml`, `package.json`,
 `.gitignore`, the API handlers and the README.
 
+Some generated files are adapted from [taiwan-fin-hub](https://github.com/kevchentw/taiwan-fin-hub)
+(MIT). [THIRD_PARTY_NOTICES.md](core/templates/THIRD_PARTY_NOTICES.md) lists them with the license.
+
 ## Decision path
 
 The setup skill settles each question from the request and the repository. When neither does, for

@@ -1,4 +1,4 @@
-// Idempotent deploy wrapper around `wrangler deploy`. Adapted from taiwan-fin-hub (MIT).
+// Idempotent deploy wrapper around `wrangler deploy`.
 //
 // 1. Ensures account resources the deploy button cannot create (Queues) exist; create-if-missing
 //    and tolerant of a concurrent build creating them first.

@@ -26,7 +26,7 @@ HARDCODED_SECRET = re.compile(
 )
 TEST_FILE = re.compile(r"(^|/)(tests?|__tests__|e2e|fixtures)/|\.(test|spec|selfcheck)\.[cm]?[jt]sx?$")
 BYPASS_FLAGS = {"LOCAL_DEV_MODE", "DEMO_MODE"}
-# Names of functions that run the Access check; templates and taiwan-fin-hub both use one of these.
+# Names of functions that run the Access check; the templates use one of these.
 # A call, or middleware registered with .use(); an import alone does not protect anything.
 GATE_CALL = re.compile(r"\b(accessGate|verifyAccessRequest|verifyAccessIdentity)\s*\(|\.use\([^)]*\baccessMiddleware\b")
 ENV_REFERENCE = re.compile(r"\benv\.([A-Z][A-Z0-9_]{2,})\b")

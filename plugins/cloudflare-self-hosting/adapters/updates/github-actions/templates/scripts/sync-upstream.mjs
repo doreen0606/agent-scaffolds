@@ -1,5 +1,5 @@
 // Safely pull upstream updates into a repo created by "Deploy to Cloudflare".
-// Adapted from taiwan-fin-hub (MIT). Run by .github/workflows/sync-upstream.yml.
+// Run by .github/workflows/sync-upstream.yml.
 //
 // Guarantees:
 // - Never force-pushes. Every sync is ONE new single-parent commit on top of the deployer's main.

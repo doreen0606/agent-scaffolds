@@ -136,5 +136,5 @@ by hand (enable Access, copy the AUD and team domain).
 - Threat model, JWT checks, fail-closed table, encryption, key lifecycle: [references/access-and-secrets.md](references/access-and-secrets.md)
 - Upstream sync algorithm, guarantees, deployer install, troubleshooting: [references/upstream-sync.md](references/upstream-sync.md)
 
-The generated security and sync files are adapted from taiwan-fin-hub (MIT); the generator also
-writes `THIRD_PARTY_NOTICES.md` with its license.
+Keep the generated `THIRD_PARTY_NOTICES.md` in the target repository: it holds the license of the
+adapted files.

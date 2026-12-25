@@ -1,5 +1,5 @@
 // Cloudflare Access JWT verification for a Worker. Copy as-is; do not re-implement.
-// Adapted from taiwan-fin-hub (MIT). Runs on Workers and Node 22+ (WebCrypto + fetch).
+// Runs on Workers and Node 22+ (WebCrypto + fetch).
 //
 // Checks: RS256 signature against the team's JWKS, issuer == TEAM_DOMAIN, audience in
 // POLICY_AUD/POLICY_AUDS, exp in the future, nbf in the past. Any failure -> not ok.

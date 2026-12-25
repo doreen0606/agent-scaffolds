@@ -1,5 +1,10 @@
-Portions of these templates are adapted from taiwan-fin-hub
-(https://github.com/kevchentw/taiwan-fin-hub and forks), used under the MIT License:
+These files, where present, are adapted from taiwan-fin-hub
+(https://github.com/kevchentw/taiwan-fin-hub and forks), used under the MIT License below:
+
+- `src/access-auth.ts`
+- `src/crypto.ts`
+- `scripts/deploy.mjs`
+- `scripts/sync-upstream.mjs`
 
 MIT License
 
