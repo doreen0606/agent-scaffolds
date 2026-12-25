@@ -8,6 +8,11 @@
   },
   "plugins": [
     {
+      "name": "ai-code-review",
+      "source": "./plugins/ai-code-review",
+      "description": "AI review of pull requests for security, leftovers and user-facing text, with the model (Claude, Codex) and the platform (GitHub Actions, local) as swappable adapters."
+    },
+    {
       "name": "cloudflare-self-hosting",
       "source": "./plugins/cloudflare-self-hosting",
       "description": "Makes a Cloudflare Workers app safe to self-host with a Deploy to Cloudflare button: Access JWT verification that fails closed, encrypted credentials, first-deploy provisioning and safe upstream updates."

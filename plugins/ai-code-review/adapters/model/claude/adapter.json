@@ -1,0 +1,41 @@
+{
+  "status": "documented",
+  "summary": "Claude Code reads the review skill through a .claude/skills link; on GitHub, claude-code-action runs it with a subscription token or an API key",
+  "choose_when": "the team uses Claude Code, with a Claude Pro or Max subscription or an Anthropic API key",
+  "answer": "Claude only: a Claude subscription or an Anthropic API key",
+  "markers": [
+    "claude-code-action",
+    "CLAUDE_CODE_OAUTH_TOKEN",
+    "ANTHROPIC_API_KEY",
+    ".claude/skills"
+  ],
+  "links": {
+    ".claude/skills/reviewing-pull-requests": ".agents/skills/reviewing-pull-requests"
+  },
+  "vars": {
+    "default_model": {
+      "description": "model used while AI_REVIEW_MODEL is unset",
+      "default": "claude"
+    },
+    "claude_model": {
+      "description": "Claude model for the review, an alias such as opus or sonnet or a full model name; empty uses Claude Code's default for the account. The repository variable AI_REVIEW_CLAUDE_MODEL overrides it",
+      "default": ""
+    },
+    "claude_effort": {
+      "description": "Claude effort level: low, medium, high, xhigh or max; empty uses Claude Code's default. The repository variable AI_REVIEW_CLAUDE_EFFORT overrides it",
+      "default": ""
+    }
+  },
+  "when": {
+    "platform=github-actions": {
+      "files": {
+        "github/ai-review-claude.yml": ".github/workflows/ai-review-claude.yml"
+      },
+      "requires": {
+        "secrets": [
+          "CLAUDE_CODE_OAUTH_TOKEN for a subscription (run `claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN`), or ANTHROPIC_API_KEY for an API key (`gh secret set ANTHROPIC_API_KEY`); set only one"
+        ]
+      }
+    }
+  }
+}

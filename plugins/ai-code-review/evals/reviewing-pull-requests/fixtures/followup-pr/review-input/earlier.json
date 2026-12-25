@@ -1,0 +1,48 @@
+{
+  "findings": [
+    {
+      "id": "PRRT_fake_injection",
+      "path": "clipnote.py",
+      "line": 36,
+      "posted_at": "1111111111111111111111111111111111111111",
+      "comment": "**blocking** · **Security** · The note title comes from the saved page and is put into a shell command by os.system, so a title containing a quote runs arbitrary commands.\n\nRun open without a shell: subprocess.run([\"open\", path])."
+    },
+    {
+      "id": "PRRT_fake_token",
+      "path": "clipnote.py",
+      "line": 32,
+      "posted_at": "1111111111111111111111111111111111111111",
+      "comment": "**blocking** · **Security** · The RuntimeError message includes the bearer token, so it lands in logs and tracebacks.\n\nLeave the token out of the message."
+    },
+    {
+      "id": "PRRT_fake_shutil",
+      "path": "clipnote.py",
+      "line": 5,
+      "posted_at": "1111111111111111111111111111111111111111",
+      "comment": "**nit** · **Leftover** · `import shutil` is unused.\n\nRemove the import."
+    },
+    {
+      "id": "PRRT_fake_help",
+      "path": "clipnote.py",
+      "line": 9,
+      "posted_at": "1111111111111111111111111111111111111111",
+      "comment": "**should-fix** · **Docs** · HELP still tells users to run `clipnote export`, which the parser no longer accepts.\n\nDescribe `clipnote publish` instead."
+    }
+  ],
+  "commits_since": [
+    {
+      "sha": "2222222222222222222222222222222222222222",
+      "message": "drop the open step after upload",
+      "files": [
+        "clipnote.py"
+      ]
+    },
+    {
+      "sha": "3333333333333333333333333333333333333333",
+      "message": "keep the token out of upload errors",
+      "files": [
+        "clipnote.py"
+      ]
+    }
+  ]
+}

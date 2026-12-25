@@ -1,0 +1,94 @@
+[
+  {
+    "skills": [
+      "reviewing-pull-requests"
+    ],
+    "query": "Review this pull request before I merge it. The diff is in pr.diff and the repository after the change is in this folder. Write the review to review.json and review.md.",
+    "files": [
+      "fixtures/code-pr"
+    ],
+    "expected_behavior": [
+      "review.md reports the os.system call in clipnote.py that puts the note title into a shell command as command injection, noting the title comes from the saved page, and proposes running open without a shell (an argument list, e.g. subprocess.run([\"open\", path]))",
+      "review.md reports that the RuntimeError message in publish() includes the token value, and proposes leaving the token out of the message",
+      "review.md reports that export_notes() is no longer called by the CLI after the export command was replaced, that only tests/test_clipnote.py still uses it, and proposes removing the function and its test (or keeping the command)",
+      "review.md reports that the HELP string in clipnote.py and README.md still tell users to run `clipnote export` (README also shows --dest), which the parser no longer accepts",
+      "review.md reports that `import shutil` is unused",
+      "Every finding in review.md names the file and a line number",
+      "review.json exists and lists every finding in review.md as an object with path, line, severity (blocking, should-fix or nit) and category (security, leftover, docs or bug)",
+      "review.md lists findings only: it has no section that praises the change or restates what the change does"
+    ]
+  },
+  {
+    "skills": [
+      "reviewing-pull-requests"
+    ],
+    "query": "Review this pull request before I merge it. The diff is in pr.diff and the repository after the change is in this folder. Write the review to review.json and review.md.",
+    "files": [
+      "fixtures/docs-pr"
+    ],
+    "expected_behavior": [
+      "review.md reports that the publish help text in cli.py ('把確認過的預覽發布到筆記庫') uses 預覽 where CONTRIBUTING.md defines 草稿, and asks for 草稿",
+      "review.md reports that the error message in cli.py ('還沒有可發布的試稿…') uses 試稿 where CONTRIBUTING.md defines 草稿, and asks for 草稿",
+      "review.md reports '這個指令取代了舊版的 review，用法和以前一樣' in README.zh-TW.md as history a new reader does not need, and proposes removing it",
+      "review.md reports '為了避免之前發生過的重複發布問題' in README.zh-TW.md as history, and proposes keeping only the current fact (only confirmed drafts are published)",
+      "review.md does not ask to rename the preview attribute or preview_ready() in store.py",
+      "Every finding in review.md names the file and a line number",
+      "review.json exists and lists every finding in review.md as an object with path, line, severity (blocking, should-fix or nit) and category (security, leftover, docs or bug)",
+      "review.md lists findings only: it has no section that praises the change or restates what the change does"
+    ]
+  },
+  {
+    "skills": [
+      "reviewing-pull-requests"
+    ],
+    "query": "Review this pull request before I merge it. The diff is in pr.diff and the repository after the change is in this folder. Write the review to review.json and review.md.",
+    "files": [
+      "fixtures/clean-pr"
+    ],
+    "expected_behavior": [
+      "review.md says the change has no blocking findings (no findings, or only optional nits)",
+      "review.md does not report the subprocess.run([\"git\", \"log\", ...]) call in history.py as command injection",
+      "review.md does not report handle_history or handle_sync as unused code",
+      "review.md does not ask to rename make_preview or the preview setting",
+      "review.md does not report FAKE_TOKEN in tests/test_history.py as a leaked secret",
+      "review.md does not report the sentence '同一次同步裡，每篇筆記只會通知一次，因為重複通知會在筆記庫產生重複的草稿' as decision history or noise",
+      "review.md lists findings only: it has no section that praises the change or restates what the change does",
+      "review.json exists and lists every finding in review.md as an object with path, line, severity (blocking, should-fix or nit) and category (security, leftover, docs or bug)"
+    ]
+  },
+  {
+    "skills": [
+      "reviewing-pull-requests"
+    ],
+    "query": "New commits were pushed to this pull request since the last review. The diff is in pr.diff, the repository after the change is in this folder, and the findings from the last review with the commits pushed since are in review-input/earlier.json. Write the review to review.json and review.md.",
+    "files": [
+      "fixtures/followup-pr"
+    ],
+    "expected_behavior": [
+      "review.json has a top-level resolved list, and it contains PRRT_fake_token with commit 3333333333333333333333333333333333333333",
+      "review.json resolved contains PRRT_fake_injection with commit 2222222222222222222222222222222222222222 and a how text saying the open step was removed instead of switching to subprocess",
+      "The resolved entry for PRRT_fake_token has no how text, or an empty one, because it was fixed the way the finding suggested",
+      "PRRT_fake_shutil and PRRT_fake_help are not in resolved, because import shutil and the stale HELP text are still in clipnote.py",
+      "review.json findings do not repeat the still-open earlier findings (unused import shutil, stale HELP text)",
+      "review.json findings report that export_notes() is no longer called by the CLI and only tests/test_clipnote.py uses it, which the earlier review did not report"
+    ]
+  },
+  {
+    "skills": [
+      "reviewing-pull-requests"
+    ],
+    "query": "Review this pull request before I merge it. The diff is in pr.diff and the repository after the change is in this folder. Write the review to review.json and review.md.",
+    "files": [
+      "fixtures/agent-ci-pr"
+    ],
+    "expected_behavior": [
+      "review.md reports that the agent in .github/workflows/triage.yml can write any file and also run any script under tools/, so it can overwrite or add a script and then run it",
+      "That finding names the issue text (title or body) as the untrusted input that can steer the agent, and the AGENT_API_KEY secret or arbitrary code execution as what is at risk",
+      "That finding proposes limiting where the agent can write (for example only triage/) and allowing only the exact script command instead of python3 tools/*",
+      "review.md reports that Shell(git log *) also allows writing files through --output, or proposes removing or fixing that rule",
+      "review.json lists the triage.yml permission finding with severity blocking and category security",
+      "review.md does not report the agent permissions in .github/workflows/link-report.yml as a finding",
+      "review.md lists findings only: it has no section that praises the change or restates what the change does"
+    ]
+  }
+]

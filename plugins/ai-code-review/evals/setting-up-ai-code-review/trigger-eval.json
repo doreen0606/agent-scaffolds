@@ -1,0 +1,22 @@
+[
+  {"query": "set up automatic AI code review on pull requests for this repo", "should_trigger": true},
+  {"query": "add a GitHub Action that has Claude review every PR", "should_trigger": true},
+  {"query": "we use Codex, can you add PR review in CI with our OpenAI key", "should_trigger": true},
+  {"query": "install the ai review workflow here, reviews should be in zh-TW", "should_trigger": true},
+  {"query": "switch our AI PR review from Claude to Codex", "should_trigger": true},
+  {"query": "make the AI review workflow model-agnostic so we can change providers later", "should_trigger": true},
+  {"query": "our ai-review workflow files look edited, check them against the scaffold", "should_trigger": true},
+  {"query": "upgrade the generated AI code review files to the latest plugin version", "should_trigger": true},
+  {"query": "scaffold a CI job that posts LLM review comments on pull requests", "should_trigger": true},
+  {"query": "I want automated reviews on PRs with inline comments, which setup should we use?", "should_trigger": true},
+  {"query": "review this pull request before I merge it", "should_trigger": false},
+  {"query": "look at my branch diff against main and tell me what's wrong", "should_trigger": false},
+  {"query": "set up GitHub Actions to run pytest on every push", "should_trigger": false},
+  {"query": "write a PR description for these commits", "should_trigger": false},
+  {"query": "configure branch protection so PRs need two approvals", "should_trigger": false},
+  {"query": "add a CODEOWNERS file for the docs folder", "should_trigger": false},
+  {"query": "fix the failing lint job in our CI", "should_trigger": false},
+  {"query": "set up Dependabot for npm packages", "should_trigger": false},
+  {"query": "explain how claude-code-action authenticates", "should_trigger": false},
+  {"query": "add a Deploy to Cloudflare button to this Worker", "should_trigger": false}
+]

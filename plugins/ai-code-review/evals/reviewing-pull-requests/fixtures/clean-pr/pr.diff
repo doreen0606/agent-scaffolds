@@ -1,0 +1,81 @@
+diff --git a/README.zh-TW.md b/README.zh-TW.md
+index f2cbe85..fe9ac2b 100644
+--- a/README.zh-TW.md
++++ b/README.zh-TW.md
+@@ -1 +1,13 @@
+ # notehistory
++
++## 查看筆記的修改紀錄
++
++    python3 history.py history notes/範例.md
++
++列出改過這篇筆記的 commit，最新的在最上面。
++
++## 送出同步通知
++
++    python3 history.py sync notes/範例.md
++
++同一次同步裡，每篇筆記只會通知一次，因為重複通知會在筆記庫產生重複的草稿。
+diff --git a/history.py b/history.py
+index f9dab48..3373774 100644
+--- a/history.py
++++ b/history.py
+@@ -1,7 +1,22 @@
+ """Show how a note changed, using git."""
++import subprocess
+ import sys
+ 
+ 
++def note_log(path):
++    """Commits that touched one note, newest first."""
++    result = subprocess.run(["git", "log", "--follow", "--format=%h %s", "--", path],
++                            stdout=subprocess.PIPE, text=True, check=True)
++    return result.stdout.splitlines()
++
++
++def handle_history(args):
++    if len(args) != 1:
++        raise SystemExit("用法：python3 history.py history <筆記路徑>")
++    for line in note_log(args[0]):
++        print(line)
++
++
+ SENT = set()
+ 
+ 
+@@ -13,7 +28,7 @@ def handle_sync(args):
+             print("synced", note)
+ 
+ 
+-COMMANDS = {"sync": handle_sync}
++COMMANDS = {"history": handle_history, "sync": handle_sync}
+ 
+ 
+ def make_preview(settings):
+diff --git a/tests/test_history.py b/tests/test_history.py
+new file mode 100644
+index 0000000..ac2c020
+--- /dev/null
++++ b/tests/test_history.py
+@@ -0,0 +1,21 @@
++import unittest
++from unittest.mock import patch
++
++import history
++
++FAKE_TOKEN = "sk-test-FAKE-0000"
++
++
++class HistoryTests(unittest.TestCase):
++    def test_note_log_passes_the_path_as_one_argument(self):
++        with patch("history.subprocess.run") as run:
++            run.return_value.stdout = "abc first\n"
++            self.assertEqual(history.note_log("notes/a b.md"), ["abc first"])
++        self.assertEqual(run.call_args.args[0][-1], "notes/a b.md")
++
++    def test_preview_setting_renders_the_draft(self):
++        self.assertEqual(history.make_preview({"preview": {"text": "hi"}, "token": FAKE_TOKEN}), "hi")
++
++
++if __name__ == "__main__":
++    unittest.main()

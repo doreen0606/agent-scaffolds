@@ -1,0 +1,8 @@
+{
+  "status": "verified",
+  "summary": "no CI files; ask the agent to review the branch and it writes review.json and review.md in the repository",
+  "choose_when": "reviews are run by hand before opening a pull request, or the code host has no adapter yet",
+  "answer": "Elsewhere, or by hand: ask the agent to review a branch",
+  "files": {},
+  "requires": {}
+}
