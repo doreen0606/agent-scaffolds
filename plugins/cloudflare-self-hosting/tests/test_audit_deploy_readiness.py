@@ -108,6 +108,31 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(len(warned), 1)
         self.assertIn("src/client.ts", warned[0])
 
+    def test_links_cannot_read_outside_the_repository(self) -> None:
+        outside = self.tmp / "outside"
+        outside.mkdir()
+        (outside / "client.ts").write_text('const API_TOKEN = "FAKE123fake456fake789fake012fake345f";\n')
+        (outside / "wrangler.toml").write_text('account_id = "fake"\n[vars]\nOUTSIDE_TOKEN = "x"\n')
+        (outside / "vars").write_text("OUTSIDE_SECRET=x\n")
+        (outside / "package.json").write_text("{")
+        (outside / "README.md").write_text("deploy.workers.cloudflare.com openssl rand\n")
+        (self.repo / "src" / "linked.ts").symlink_to(outside / "client.ts")
+        for name, points_to in (("wrangler.toml", "wrangler.toml"), (".dev.vars.example", "vars"),
+                                ("package.json", "package.json"), ("README.md", "README.md")):
+            (self.repo / name).unlink(missing_ok=True)
+            (self.repo / name).symlink_to(outside / points_to)
+        findings = audit.audit(self.repo)
+        details = "\n".join(f.detail for f in findings)
+        for leaked in ("FAKE123", "OUTSIDE_TOKEN", "OUTSIDE_SECRET", "not valid JSON"):
+            self.assertNotIn(leaked, details)
+        self.assertLessEqual({"wrangler-config", "binding-descriptions", "deploy-button"},
+                             {f.check for f in findings if f.level == "FAIL"})
+
+    def test_link_inside_the_repository_is_still_read(self) -> None:
+        (self.repo / "wrangler.toml").rename(self.repo / "config.toml")
+        (self.repo / "wrangler.toml").symlink_to("config.toml")
+        self.assertIn("no-resource-ids", failing_checks(self.repo))
+
     def test_verifier_that_is_never_called_fails(self) -> None:
         apply_templates(self.repo)
         index = self.repo / "src" / "index.ts"

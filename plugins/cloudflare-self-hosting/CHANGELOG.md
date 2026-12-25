@@ -8,3 +8,4 @@
 - Updates adapters: `github-actions` (scheduled three-way sync workflow under `deploy/github/`), `manual`, and `none`.
 - Provisioning adapters: `deploy-script` (creates missing Queues and generate-once keys) and `none`.
 - An audit script lists what still blocks a public Deploy button.
+- The setup and audit scripts do not follow paths or links that lead outside the target repository.

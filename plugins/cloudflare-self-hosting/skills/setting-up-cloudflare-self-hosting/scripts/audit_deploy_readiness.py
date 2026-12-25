@@ -40,7 +40,17 @@ class Finding:
     detail: str
 
 
-def read(path: Path) -> str:
+def is_repo_file(repo: Path, path: Path) -> bool:
+    """False for a link that leads out of the repository: the audited repository is untrusted."""
+    try:
+        return path.resolve().is_relative_to(repo.resolve()) and path.is_file()
+    except (OSError, RuntimeError):  # a link loop
+        return False
+
+
+def read(repo: Path, path: Path) -> str:
+    if not is_repo_file(repo, path):
+        return ""
     try:
         return path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
@@ -58,7 +68,7 @@ def source_files(repo: Path) -> list[Path]:
     for path in repo.rglob("*"):
         if any(part in SKIP_DIRS for part in path.relative_to(repo).parts):
             continue
-        if path.suffix in SOURCE_SUFFIXES and path.is_file() and path.stat().st_size < MAX_SOURCE_BYTES:
+        if path.suffix in SOURCE_SUFFIXES and is_repo_file(repo, path) and path.stat().st_size < MAX_SOURCE_BYTES:
             files.append(path)
     return files
 
@@ -72,11 +82,11 @@ def tracked_files(repo: Path) -> set[str] | None:
 
 
 def check_wrangler(repo: Path) -> list[Finding]:
-    found = [repo / name for name in WRANGLER_FILES if (repo / name).is_file()]
+    found = [repo / name for name in WRANGLER_FILES if is_repo_file(repo, repo / name)]
     if not found:
         return [Finding("FAIL", "wrangler-config", "no wrangler.toml/jsonc/json at the repo root; the button needs one")]
     config = found[0]
-    text = read(config)
+    text = read(repo, config)
     findings = []
     is_toml = config.suffix == ".toml"
     for key in ("account_id", "database_id"):
@@ -109,10 +119,10 @@ def check_wrangler(repo: Path) -> list[Finding]:
 def check_bindings_described(repo: Path, secrets: tuple[set[str], set[str]]) -> list[Finding]:
     required, referenced = secrets
     package = repo / "package.json"
-    if not package.is_file():
+    if not is_repo_file(repo, package):
         return [Finding("FAIL", "binding-descriptions", "no package.json; the deploy form reads cloudflare.bindings from it")]
     try:
-        bindings = json.loads(read(package)).get("cloudflare", {}).get("bindings", {})
+        bindings = json.loads(read(repo, package)).get("cloudflare", {}).get("bindings", {})
     except json.JSONDecodeError as exc:
         return [Finding("FAIL", "binding-descriptions", f"package.json is not valid JSON: {exc}")]
     findings = []
@@ -138,7 +148,7 @@ def secret_names_in_use(repo: Path) -> tuple[set[str], set[str]]:
     """(required, referenced): uncommented secret-like keys in .dev.vars.example are what the
     deployer must enter; secret-like env.X reads in source are only referenced."""
     required = set()
-    for line in read(repo / ".dev.vars.example").splitlines():
+    for line in read(repo, repo / ".dev.vars.example").splitlines():
         match = re.match(r"^\s*([A-Z][A-Z0-9_]+)\s*=", line)
         if match and SECRET_NAME.search(match.group(1)):
             required.add(match.group(1))
@@ -146,14 +156,14 @@ def secret_names_in_use(repo: Path) -> tuple[set[str], set[str]]:
     for path in source_files(repo):
         if TEST_FILE.search(path.relative_to(repo).as_posix()):
             continue
-        referenced.update(n for n in ENV_REFERENCE.findall(read(path)) if SECRET_NAME.search(n))
-    if not (repo / ".dev.vars.example").is_file():
+        referenced.update(n for n in ENV_REFERENCE.findall(read(repo, path)) if SECRET_NAME.search(n))
+    if not is_repo_file(repo, repo / ".dev.vars.example"):
         required = set(referenced)  # no example file: every secret read by code must be explained
     return required, referenced - required
 
 
 def check_gitignore(repo: Path) -> list[Finding]:
-    ignore = read(repo / ".gitignore")
+    ignore = read(repo, repo / ".gitignore")
     findings = []
     if not re.search(r"(?m)^\.dev\.vars\s*$", ignore):
         findings.append(Finding("FAIL", "gitignore", ".gitignore must list .dev.vars (local secrets)"))
@@ -165,9 +175,9 @@ def check_gitignore(repo: Path) -> list[Finding]:
         if leaked:
             findings.append(Finding("FAIL", "gitignore", f"secret files are committed: {', '.join(leaked)}; remove and rotate"))
     example = repo / ".dev.vars.example"
-    if not example.is_file():
+    if not is_repo_file(repo, example):
         findings.append(Finding("WARN", "dev-vars-example", "add .dev.vars.example with placeholder values for contributors"))
-    for line in read(example).splitlines():
+    for line in read(repo, example).splitlines():
         name = line.split("=", 1)[0].strip()
         if name in BYPASS_FLAGS:
             findings.append(Finding("WARN", "dev-vars-example",
@@ -180,7 +190,7 @@ def check_gitignore(repo: Path) -> list[Finding]:
 
 def check_source(repo: Path) -> list[Finding]:
     files = [p for p in source_files(repo) if not TEST_FILE.search(p.relative_to(repo).as_posix())]
-    corpus = {path: read(path) for path in files}
+    corpus = {path: read(repo, path) for path in files}
     findings = []
     verifiers = {p for p, text in corpus.items() if "cdn-cgi/access/certs" in text and "crypto.subtle.verify" in text}
     gate_definitions = {p for p, text in corpus.items() if re.search(r"export\s+(async\s+)?function\s+accessGate\b", text)}
@@ -215,30 +225,30 @@ def chosen_updates(repo: Path) -> str | None:
     """The updates adapter recorded by the generator; manual and none need no workflow."""
     lock = repo / ".scaffolds" / "cloudflare-self-hosting.json"
     try:
-        return json.loads(lock.read_text(encoding="utf-8")).get("adapters", {}).get("updates")
-    except (OSError, ValueError):
+        return json.loads(read(repo, lock)).get("adapters", {}).get("updates")
+    except ValueError:
         return None
 
 
 def check_readme_and_updates(repo: Path) -> list[Finding]:
-    readme = next((p for p in repo.glob("README*") if p.is_file()), None)
+    readme = next((p for p in repo.glob("README*") if is_repo_file(repo, p)), None)
     findings = []
-    if readme is None or DEPLOY_BUTTON not in read(readme):
+    if readme is None or DEPLOY_BUTTON not in read(repo, readme):
         findings.append(Finding("FAIL", "deploy-button", f"README has no Deploy to Cloudflare button ({DEPLOY_BUTTON})"))
-    elif "openssl rand" not in read(readme):
+    elif "openssl rand" not in read(repo, readme):
         findings.append(Finding("WARN", "deploy-button", "README should tell deployers to generate keys with `openssl rand -hex 32`"))
     else:
         findings.append(Finding("PASS", "deploy-button", "README has the button and key-generation instructions"))
     sync = repo / "scripts" / "sync-upstream.mjs"
-    if sync.is_file() and "github.com/OWNER/REPO.git" in sync.read_text(encoding="utf-8"):
+    if "github.com/OWNER/REPO.git" in read(repo, sync):
         findings.append(Finding("WARN", "upstream-updates",
                                 "the upstream repository is still OWNER/REPO; re-run the generator with --set upstream_repo=OWNER/NAME"))
     if not any(repo.glob("deploy/github/*.yml")) and chosen_updates(repo) in (None, "github-actions"):
         findings.append(Finding("WARN", "upstream-updates",
                                 "no deploy/github/*.yml; deployed copies cannot pull updates (the button drops .github/workflows)"))
-    wrangler_text = "".join(read(repo / n) for n in WRANGLER_FILES)
+    wrangler_text = "".join(read(repo, repo / n) for n in WRANGLER_FILES)
     uses_queues = "queues" in wrangler_text
-    package_text = read(repo / "package.json")
+    package_text = read(repo, repo / "package.json")
     if uses_queues and "prebuild" not in package_text:
         findings.append(Finding("WARN", "queues-provisioned",
                                 "Queues are bound but no prebuild step creates missing ones; the button provisions them at first "
