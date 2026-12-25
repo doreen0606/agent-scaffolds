@@ -18,6 +18,8 @@ question from scaffold.json "questions" and each adapter's "answer". Choosing an
 adapter needed, unless they were edited by hand.
 An adapter's "when" block adds files, links or requirements only when another port uses a given
 adapter, for example {"platform=github-actions": {"files": {...}}}.
+Every path is checked before anything is written: the target repository and its lock file are untrusted,
+so a path that leads outside DIR, directly or through a linked folder, is bad input.
 Text files may contain {{scaffold.KEY}} placeholders; nothing else is substituted, so
 GitHub Actions ${{ ... }} expressions pass through unchanged.
 
@@ -216,8 +218,29 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def contained(target: Path, dest: str) -> Path:
+    """target/dest, refused when it leads outside target. The last part may itself be a link."""
+    path = target / dest
+    try:
+        inside = ".." not in Path(dest).parts and path.parent.resolve().is_relative_to(target.resolve())
+    except (OSError, RuntimeError) as exc:  # a link loop
+        raise ScaffoldError(f"cannot resolve {dest}: {exc}") from exc
+    if not inside or path == target:
+        raise ScaffoldError(f"{dest} leads outside {target}; nothing was changed. "
+                            f"Check {LOCK_DIR}/ and the linked folders of the target")
+    return path
+
+
+def is_unedited(path: Path, recorded: str | None) -> bool:
+    """True for a regular file that still has the recorded content; a link was put there by someone else."""
+    return not path.is_symlink() and path.is_file() and digest(path.read_bytes()) == recorded
+
+
 def lock_path(target: Path, plugin: str) -> Path:
-    return target / LOCK_DIR / f"{plugin}.json"
+    path = contained(target, f"{LOCK_DIR}/{plugin}.json")
+    if path.is_symlink():
+        raise ScaffoldError(f"{path} is a link and could lead outside {target}; replace it with a regular file")
+    return path
 
 
 def read_lock(target: Path, plugin: str) -> dict:
@@ -266,20 +289,22 @@ def changes(plan: Plan, target: Path, force: bool) -> tuple[list[str], list[str]
     """Return (writes, removals, conflicts) for applying plan to target."""
     lock = read_lock(target, plan.plugin)
     writes, removals, conflicts = [], [], []
+    for link in plan.links:
+        contained(target, link)
     for dest, (_, data) in plan.files.items():
-        path = target / dest
+        path = contained(target, dest)
         if path.is_file() and path.read_bytes() == data:
             continue
         recorded = lock["files"].get(dest)
-        if path.exists() and not force and (recorded is None or digest(path.read_bytes()) != recorded):
+        if os.path.lexists(path) and not force and not is_unedited(path, recorded):
             conflicts.append(dest)
         else:
             writes.append(dest)
     for dest, recorded in lock["files"].items():
-        path = target / dest
+        path = contained(target, dest)
         if dest in plan.files or not path.is_file():
             continue
-        if digest(path.read_bytes()) == recorded or force:
+        if force or is_unedited(path, recorded):
             removals.append(dest)
         else:
             conflicts.append(dest)
@@ -319,6 +344,8 @@ def cmd_plan(plan: Plan, target: Path, apply: bool, force: bool) -> int:
         source, data = plan.files[dest]
         path = target / dest
         path.parent.mkdir(parents=True, exist_ok=True)
+        if path.is_symlink():  # --force: replace the link, not the file it points to
+            path.unlink()
         path.write_bytes(data)
         if os.access(source, os.X_OK):
             path.chmod(path.stat().st_mode | 0o111)
@@ -355,13 +382,13 @@ def cmd_check(target: Path, plugin: str) -> int:
     lock = read_lock(target, plugin)
     problems = []
     for dest, recorded in lock["files"].items():
-        path = target / dest
+        path = contained(target, dest)
         if not path.is_file():
             problems.append(f"missing  {dest}")
         elif digest(path.read_bytes()) != recorded:
             problems.append(f"edited   {dest}")
     for link, points_to in lock["links"].items():
-        path = target / link
+        path = contained(target, link)
         if not path.is_symlink() or path.resolve() != (target / points_to).resolve():
             problems.append(f"link     {link} should point to {points_to}")
     for line in problems:

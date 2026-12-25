@@ -77,6 +77,22 @@ class FindLeftoversTests(unittest.TestCase):
         result = run("-", str(folder), stdin=(folder / "pr.diff").read_text())
         self.assertIn("export_notes", result.stdout)
 
+    def test_links_and_diff_paths_cannot_read_outside_the_repository(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            repo.mkdir()
+            (Path(tmp) / "outside.py").write_text("import outside_import\nMARK = 'outside-value'\n")
+            (repo / "notes.md").symlink_to(Path(tmp) / "outside.py")
+            (repo / "linked.py").symlink_to(Path(tmp) / "outside.py")
+            (repo / "app.py").write_text("def MARK():\n    pass\n")
+            diff = "".join(f"--- a/{name}\n+++ b/{name}\n@@ -1 +1 @@\n-MARK\n+def MARK():\n"
+                           for name in ("app.py", "linked.py", "../outside.py"))
+            result = run("-", str(repo), stdin=diff)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("app.py: MARK", result.stdout)
+        self.assertNotIn("outside-value", result.stdout)
+        self.assertNotIn("outside_import", result.stdout)
+
     def test_bad_input_explains_what_to_pass(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             missing = run(str(Path(tmp) / "nope.diff"))

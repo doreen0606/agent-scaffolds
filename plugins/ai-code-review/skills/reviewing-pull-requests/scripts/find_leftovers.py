@@ -53,12 +53,20 @@ def parse_diff(text: str) -> dict[str, dict[str, list[str]]]:
     return files
 
 
+def is_inside(root: Path, path: Path) -> bool:
+    """False when a link or `..` leads out of the repository: the change under review is untrusted."""
+    try:
+        return path.resolve().is_relative_to(root)
+    except (OSError, RuntimeError):  # a link loop
+        return False
+
+
 def repo_files(root: Path) -> list[Path]:
     found = []
     for path in root.rglob("*"):
         if any(part in SKIP_DIRS for part in path.relative_to(root).parts):
             continue
-        if path.is_file() and path.suffix in TEXT_SUFFIXES and path.stat().st_size <= MAX_FILE_BYTES:
+        if path.suffix in TEXT_SUFFIXES and is_inside(root, path) and path.is_file() and path.stat().st_size <= MAX_FILE_BYTES:
             found.append(path)
     return sorted(found)
 
@@ -82,7 +90,7 @@ def programs(root: Path, files: list[Path]) -> set[str]:
     """Names users type to run this repo's CLIs: console scripts, prog= values, parser modules."""
     names = set()
     pyproject = root / "pyproject.toml"
-    if pyproject.is_file():
+    if is_inside(root, pyproject) and pyproject.is_file():
         text = pyproject.read_text(encoding="utf-8")
         section = re.search(r"^\[project\.scripts\]\n(.*?)(?=^\[|\Z)", text, re.M | re.S)
         if section:
@@ -123,7 +131,7 @@ def made_unused(root: Path, files: list[Path], diff: dict) -> list[str]:
     report = []
     for name in sorted(diff):
         path = root / name
-        if path.suffix != ".py" or not path.is_file() or is_test(path):
+        if path.suffix != ".py" or not is_inside(root, path) or not path.is_file() or is_test(path):
             continue
         for line in path.read_text(encoding="utf-8").splitlines():
             match = TOP_DEF.match(line)
@@ -145,7 +153,7 @@ def unused_imports(root: Path, diff: dict) -> list[str]:
     report = []
     for name in sorted(diff):
         path = root / name
-        if path.suffix != ".py" or not path.is_file() or path.name == "__init__.py":
+        if path.suffix != ".py" or not is_inside(root, path) or not path.is_file() or path.name == "__init__.py":
             continue
         try:
             source = path.read_text(encoding="utf-8")
