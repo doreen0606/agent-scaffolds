@@ -1,0 +1,7 @@
+{
+  "name": "guided-cli",
+  "version": "0.1.0",
+  "description": "Terminal interfaces that guide the user: arrow-key menus, clear color and boxes, next steps, errors with a fix, short commands and several languages, with a dependency-free Python kit and a check for any CLI.",
+  "license": "MIT",
+  "repository": "https://github.com/doreen0606/agent-scaffolds"
+}

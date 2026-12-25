@@ -1,0 +1,27 @@
+{
+  "name": "guided-cli",
+  "ports": {
+    "toolkit": "what draws the interface: color, boxes, prompts, menus and progress",
+    "language": "how many languages the interface is shown in"
+  },
+  "defaults": {
+    "toolkit": "python-stdlib",
+    "language": "single"
+  },
+  "questions": {
+    "toolkit": {
+      "ask": "What should draw the interface?",
+      "decided_by": "the request or the README asks for no dependencies, or the request names a library, or the CLI is not written in Python, or it already imports a terminal library; a Python CLI with plain print() and input() alone does not settle it"
+    },
+    "language": {
+      "ask": "Does the interface need one language or several?",
+      "decided_by": "the request names the interface languages, or the code already has message files; the language of the request or of the README does not settle it"
+    }
+  },
+  "core": {
+    "files": {
+      "core/audit_cli.py": "tools/audit_cli.py"
+    }
+  },
+  "vars": {}
+}

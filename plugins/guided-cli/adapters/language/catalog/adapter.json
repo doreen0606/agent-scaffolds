@@ -1,0 +1,16 @@
+{
+  "status": "verified",
+  "summary": "one locales/<language>.json per language and a check for missing, unused and mismatched messages; with the Python kit also tr() and the language switch",
+  "choose_when": "the interface is shown in two or more languages",
+  "answer": "Several languages, with one message file per language",
+  "files": {
+    "check_messages.py": "tools/check_messages.py"
+  },
+  "when": {
+    "toolkit=python-stdlib": {
+      "files": {
+        "messages.py": "terminal_kit/messages.py"
+      }
+    }
+  }
+}

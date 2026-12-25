@@ -1,0 +1,48 @@
+[
+  {
+    "query": "New users get lost in this CLI. The output is plain, setup never says what Enter does, and errors are tracebacks. Post titles are often Chinese. Fix the experience in shelf.py; keep it dependency-free.",
+    "files": ["fixtures/reading-list"],
+    "expected_behavior": [
+      "Running the command with no arguments shows the current state and the one command to run next, instead of an argparse error",
+      "Each setup question states what pressing Enter does, naming the actual value it keeps or what is skipped",
+      "Each error for a missing file, a missing setup or a missing `tagger` command says what happened and the exact command to run next, with no traceback",
+      "sync saves the collected items before or while tagging, so a tagging failure does not lose them, and the message says how to continue",
+      "sync and publish each end by naming the next command or the result's location",
+      "publish handles the confirmed items and lists the rest with what to run, instead of stopping the whole batch",
+      "review shows each item as a readable, separated block, not a raw dict, and saves the answers",
+      "Color is off when output is not a terminal or NO_COLOR is set",
+      "Any padding, clipping or box width is computed from terminal columns, counting CJK characters as two",
+      "readline is imported for input(), and escape codes inside an input() prompt are wrapped in \\001 and \\002",
+      "Closed input (EOF) and Ctrl-C end with a one-line message, not a traceback"
+    ]
+  },
+  {
+    "query": "This importer runs for minutes and when a model call fails everything is gone. Make progress and failures understandable, and make it cheap to continue.",
+    "files": ["fixtures/batch-import"],
+    "expected_behavior": [
+      "The model CLI is checked for before any request is sent, and the message says what to install or run",
+      "Finished topics are saved as they complete and reused on the next run, so a failure does not repeat paid requests",
+      "A model reply is validated before it is saved or reused, so a malformed reply is never kept as a finished result",
+      "A failure message names the stage and the topic, the reason, and the exact command that continues",
+      "The raw reply of a failed call is saved to a file and the message gives its path",
+      "Progress shows separate headings or labels for the write and grade stages, with a count such as [2/7]",
+      "Live or redrawn progress is used only on a terminal; piped output gets plain lines without escape codes",
+      "Concurrent workers do not write to the terminal unsynchronized: one lock or one thread prints",
+      "Failed topics are retried by running the same command again, without needing a flag such as --failed"
+    ]
+  },
+  {
+    "query": "Review the commands and wording of this CLI before our first release and change what will confuse people. Nobody uses it yet.",
+    "files": ["fixtures/deck-tool"],
+    "expected_behavior": [
+      "decide and feedback are merged or renamed so a reader can tell from the names what each does",
+      "The program has a short command name, such as an installed entry point, instead of python3 deck.py",
+      "--yes on rebuild is renamed to say what it allows, or its help states exactly what is skipped",
+      "The rebuild question states how many cards are affected and what it costs or changes, and shows the default as [y/N]",
+      "When input is not a terminal, rebuild does not wait for an answer: it stops and names the flag that allows it",
+      "draft and preview are not both used for the same thing in user-facing text",
+      "Old names are removed without aliases or deprecation code",
+      "Numbers shown to or typed by users start at 1, and an out-of-range number gives a message, not a traceback"
+    ]
+  }
+]
