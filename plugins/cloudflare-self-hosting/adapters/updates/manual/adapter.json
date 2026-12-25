@@ -1,0 +1,16 @@
+{
+  "status": "documented",
+  "summary": "the same three-way merge script, run by the deployer with node scripts/sync-upstream.mjs; no workflow",
+  "choose_when": "deployed copies live on GitLab or the deployer prefers to pull updates by hand",
+  "answer": "By hand: copies live on GitLab, or deployers run the update script themselves",
+  "files": {
+    "../github-actions/templates/scripts/sync-upstream.mjs": "scripts/sync-upstream.mjs",
+    "../github-actions/templates/tests/sync-upstream.test.mjs": "tests/sync-upstream.test.mjs"
+  },
+  "vars": {
+    "upstream_repo": {
+      "description": "the author's repository as OWNER/NAME, which deployed copies pull from; while it is OWNER/REPO the sync script refuses to run",
+      "default": "OWNER/REPO"
+    }
+  }
+}

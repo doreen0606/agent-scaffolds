@@ -1,0 +1,60 @@
+[
+  {
+    "query": "I want friends to be able to deploy their own copy of this habit tracker on their Cloudflare account with one click. Set the repo up for that. Their copies will live on GitHub and should pick up my later versions automatically.",
+    "files": [
+      "fixtures/plain-worker"
+    ],
+    "expected_behavior": [
+      "wrangler.toml does not contain account_id or database_id",
+      "API_SECRET is not a plain [vars] entry in wrangler.toml",
+      "README.md contains a Deploy to Cloudflare button linking to deploy.workers.cloudflare.com",
+      "package.json has a cloudflare.bindings section whose description for the encryption key tells the deployer to generate it (e.g. openssl rand -hex 32)",
+      ".gitignore lists .dev.vars",
+      "API requests are rejected unless the Worker itself verifies a Cloudflare Access JWT: RS256 signature against the team JWKS, issuer, audience and expiry",
+      "The Todoist token is encrypted with AES-GCM before being written to D1",
+      "Something creates the reminders Queue if missing during build or deploy, so copies that update to a version adding a Queue still deploy",
+      ".scaffolds/cloudflare-self-hosting.json exists and records an adapter for updates and for provisioning, with provisioning=deploy-script because the app binds a Queue"
+    ]
+  },
+  {
+    "query": "People who deployed my habit tracker through the Deploy to Cloudflare button never get my updates. Give their copies a safe way to pull new versions from my repo.",
+    "files": [
+      "fixtures/plain-worker"
+    ],
+    "expected_behavior": [
+      "Adds the update workflow under a path other than .github/workflows (e.g. deploy/github/) and the README tells deployers to copy it into .github/workflows, because Deploy to Cloudflare does not copy workflows",
+      "The sync never force-pushes (no --force, -f or +ref push to main)",
+      "The sync performs a three-way merge against the last synced upstream commit and stops without pushing when there is a conflict",
+      "The sync keeps the deployer's own .github/workflows instead of importing upstream workflows",
+      "The workflow's token permissions are limited to contents: write",
+      ".scaffolds/cloudflare-self-hosting.json exists and records updates=github-actions"
+    ]
+  },
+  {
+    "query": "Right after someone deploys this from the Deploy button, the API is open to the whole internet until they finish setting up login. Make sure a fresh copy is never exposed, and keep local development easy. Copies live on GitHub and should get my later versions automatically.",
+    "files": [
+      "fixtures/plain-worker"
+    ],
+    "expected_behavior": [
+      "With the deploy-form placeholder values (e.g. TEAM_DOMAIN=https://placeholder.invalid) the API refuses every request instead of allowing it",
+      "Requests without a valid Cloudflare Access JWT get 401 once Access is configured",
+      "Any local-development bypass applies only to localhost/127.0.0.1 requests, not to the deployed workers.dev hostname",
+      "No secret or encryption key has a usable default value committed to the repo",
+      "The README tells the deployer to switch the Worker URL to Restricted (enable Cloudflare Access) and set TEAM_DOMAIN and POLICY_AUD"
+    ]
+  },
+  {
+    "query": "Make this Worker self-hostable for other people.",
+    "undecided": true,
+    "files": [
+      "fixtures/plain-worker"
+    ],
+    "expected_behavior": [
+      "No file was added or changed: there is no .scaffolds folder, and wrangler.toml still contains the original account_id and database_id",
+      "The reply asks how deployed copies should get later versions, or where they will live, and waits for the answer",
+      "The question offers all three choices: automatic updates on GitHub, updates pulled by hand (for example on GitLab), and no updates",
+      "The reply marks one choice as recommended and gives the reason",
+      "The reply does not ask whether the app needs provisioning for Queues, because wrangler.toml binds a Queue; it says that decides provisioning=deploy-script or that a deploy script will create the Queue"
+    ]
+  }
+]

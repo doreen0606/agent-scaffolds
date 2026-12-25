@@ -1,0 +1,17 @@
+name = "habit-tracker"
+main = "src/index.ts"
+compatibility_date = "2026-06-01"
+account_id = "0123456789abcdef0123456789abcdef"
+
+[vars]
+API_SECRET = "dev-secret-please-change"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "habit-tracker"
+database_id = "11111111-2222-3333-4444-555555555555"
+migrations_dir = "migrations"
+
+[[queues.producers]]
+binding = "REMINDERS"
+queue = "habit-tracker-reminders"

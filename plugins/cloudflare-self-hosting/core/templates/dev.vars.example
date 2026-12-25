@@ -1,0 +1,7 @@
+# The Deploy to Cloudflare form reads this file to ask for secrets: list ONLY values a
+# deployer must provide. Copy to .dev.vars (gitignored) for `wrangler dev`.
+CONFIG_ENCRYPTION_KEY=replace-with-output-of-openssl-rand-hex-32
+TEAM_DOMAIN=https://placeholder.invalid
+POLICY_AUD=temporary-placeholder
+# Local development only: add this line to your .dev.vars (not here, or the form offers it).
+#   LOCAL_DEV_MODE=true   -> skips Access ONLY for localhost/127.0.0.1 requests

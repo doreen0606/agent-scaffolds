@@ -1,0 +1,16 @@
+{
+  "status": "documented",
+  "summary": "a prebuild hook and deploy wrapper create missing Queues and generate keys once, passing them through a 0600 secrets file",
+  "choose_when": "the app binds Queues now or in a later version, or needs keys generated on first deploy (for example VAPID)",
+  "answer": "Yes: create Queues and keys during the build",
+  "files": {
+    "templates/scripts/prepare-build.mjs": "scripts/prepare-build.mjs",
+    "templates/scripts/deploy.mjs": "scripts/deploy.mjs",
+    "templates/tests/deploy.test.mjs": "tests/deploy.test.mjs"
+  },
+  "requires": {
+    "token scopes": [
+      "the Workers Builds API token needs account-level Queues Read and Edit"
+    ]
+  }
+}

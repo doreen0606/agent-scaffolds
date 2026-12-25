@@ -1,0 +1,7 @@
+{
+  "status": "verified",
+  "summary": "no build hook; Deploy to Cloudflare provisions D1 and KV by name on first deploy",
+  "choose_when": "the app uses only D1, KV or R2 bindings and no generated keys, now and in planned versions",
+  "answer": "No: only D1, KV or R2, now and later",
+  "files": {}
+}
