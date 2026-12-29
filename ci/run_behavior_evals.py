@@ -35,8 +35,8 @@ from plugin_meta import Plugin, Skill, find_skill  # noqa: E402
 PLUGIN_COPY = ".plugin-under-test"   # left out of the judge's snapshot
 SNAPSHOT_FILE_LIMIT = 60             # keep the judge prompt bounded on large fixtures
 # Per-file cap must exceed typical template sizes: at 6 KB the judge missed logic deep in a
-# 13 KB script and failed correct work. The total budget keeps the prompt well under context.
-SNAPSHOT_BYTES_PER_FILE = 20_000
+# 13 KB script and failed correct work, and at 20 KB the end of a 25 KB one. The total budget keeps the prompt well under context.
+SNAPSHOT_BYTES_PER_FILE = 50_000
 SNAPSHOT_TOTAL_BYTES = 150_000
 
 JUDGE_PROMPT = """You grade whether an AI agent's work meets each expected behavior.

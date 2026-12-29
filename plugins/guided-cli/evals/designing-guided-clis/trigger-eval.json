@@ -1,0 +1,21 @@
+[
+  {"query": "users don't know what to do after running our CLI, improve the output", "should_trigger": true},
+  {"query": "this command prints a traceback when the file is missing, make the error helpful", "should_trigger": true},
+  {"query": "arrow keys print ^[[C when I type into my Python prompt", "should_trigger": true},
+  {"query": "美化一下 CLI 的呈現，段落之間很不清楚", "should_trigger": true},
+  {"query": "使用者看不懂這個錯誤訊息，不知道下一步要做什麼", "should_trigger": true},
+  {"query": "review our CLI's command names and flags before release", "should_trigger": true},
+  {"query": "the box borders are misaligned when a title is in Chinese", "should_trigger": true},
+  {"query": "our tool hangs in cron because it asks a question", "should_trigger": true},
+  {"query": "add a progress display for parallel jobs in this command line tool", "should_trigger": true},
+  {"query": "the -h output of our tool is ugly and in the wrong language", "should_trigger": true},
+  {"query": "write a setup wizard for my command line app", "should_trigger": true},
+  {"query": "make this landing page easier to understand", "should_trigger": false},
+  {"query": "how do I use grep to find a word in many files?", "should_trigger": false},
+  {"query": "fix the 500 error in our REST API", "should_trigger": false},
+  {"query": "change my terminal's color theme to solarized", "should_trigger": false},
+  {"query": "write unit tests for this date parser", "should_trigger": false},
+  {"query": "design the settings screen of our iOS app", "should_trigger": false},
+  {"query": "review this pull request for security problems", "should_trigger": false},
+  {"query": "optimize this SQL query", "should_trigger": false}
+]

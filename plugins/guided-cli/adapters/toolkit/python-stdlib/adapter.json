@@ -1,0 +1,9 @@
+{
+  "status": "verified",
+  "summary": "generates terminal_kit/, a Python package for color, boxes, prompts, menus, live progress, help and errors; standard library only",
+  "choose_when": "the CLI is written in Python 3.10 or later and has no terminal library, or must stay free of dependencies",
+  "answer": "Python, no dependencies: generate a small kit into the repository",
+  "files": {
+    "terminal_kit": "terminal_kit"
+  }
+}

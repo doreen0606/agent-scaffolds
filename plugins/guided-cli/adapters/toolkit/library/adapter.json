@@ -1,0 +1,7 @@
+{
+  "status": "documented",
+  "summary": "adds no interface code; the CLI uses a terminal library for its language, and the design rules are applied with it",
+  "choose_when": "the CLI is not written in Python, it already uses a terminal library such as Rich, Clack or Bubble Tea, or the user wants to add one",
+  "answer": "A terminal library: the one the CLI already uses, or one you pick, such as Rich",
+  "files": {}
+}
