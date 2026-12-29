@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.7
+
+- Claude reviews without subagents: `Agent` and `Workflow` are disabled, because the Claude action stops at the first result and can end the run while background agents are still working.
+- When the Claude review job fails, its log shows whether `review.json` was written, how the run ended, and which tools were used or denied, without any message text or tool input.
+
 ## 0.2.6
 
 - The setup script refuses to write, remove or check any path outside the target repository, whether the lock file names it or a linked folder leads there.
